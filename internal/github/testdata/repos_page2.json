@@ -1,0 +1,18 @@
+[
+  {
+    "id": 102,
+    "name": "notes",
+    "full_name": "alice/notes",
+    "description": "Personal notes",
+    "default_branch": "master",
+    "private": false,
+    "archived": false,
+    "clone_url": "https://github.com/alice/notes.git",
+    "ssh_url": "git@github.com:alice/notes.git",
+    "html_url": "https://github.com/alice/notes",
+    "size": 12,
+    "pushed_at": "2026-12-19T08:00:00Z",
+    "updated_at": "2026-12-19T08:00:00Z",
+    "owner": { "login": "alice" }
+  }
+]

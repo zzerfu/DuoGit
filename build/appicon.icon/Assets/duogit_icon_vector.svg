@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- DuoGit: Seamless Möbius Infinity Ribbon + Dual Open-Source Git Nodes -->
+  <path
+    d="M788 512 C788 386 640 364 512 512 C384 660 236 638 236 512 C236 386 384 364 512 512 C640 660 788 638 788 512 Z"
+    stroke="#FFFFFF"
+    stroke-width="58"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="236" cy="512" r="34" fill="#FFFFFF" />
+  <circle cx="236" cy="512" r="14" fill="#0F2557" />
+  <circle cx="788" cy="512" r="34" fill="#FFFFFF" />
+  <circle cx="788" cy="512" r="14" fill="#0F2557" />
+</svg>

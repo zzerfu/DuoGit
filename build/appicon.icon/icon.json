@@ -1,0 +1,40 @@
+{
+  "fill": {
+    "linear-gradient": {
+      "stops": [
+        { "color": "srgb:0.027,0.051,0.141,1.0", "location": 0.0 },
+        { "color": "srgb:0.063,0.165,0.388,1.0", "location": 0.54 },
+        { "color": "srgb:0.047,0.271,0.431,1.0", "location": 1.0 }
+      ],
+      "start": [0.0, 0.0],
+      "end": [1.0, 1.0]
+    }
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "duogit_icon_vector.svg",
+          "name": "duogit_icon_vector",
+          "position": {
+            "scale": 0.85,
+            "translation-in-points": [0.0, 0.0]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": ["watchOS"],
+    "squares": "shared"
+  }
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "id": 101,
+    "name": "duogit-cli",
+    "full_name": "alice/duogit-cli",
+    "description": "Mirror tool CLI",
+    "homepage": "https://example.com",
+    "default_branch": "main",
+    "private": true,
+    "archived": false,
+    "clone_url": "https://github.com/alice/duogit-cli.git",
+    "ssh_url": "git@github.com:alice/duogit-cli.git",
+    "html_url": "https://github.com/alice/duogit-cli",
+    "size": 240,
+    "pushed_at": "2026-12-20T12:00:00Z",
+    "updated_at": "2026-12-20T12:00:00Z",
+    "owner": { "login": "alice" }
+  }
+]

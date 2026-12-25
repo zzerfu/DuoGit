@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=DuoGit
+Comment=Local GitHub to Gitee mirror tool
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/duogit %u
+Terminal=false
+Type=Application
+Icon=duogit
+Categories=Utility;
+StartupWMClass=duogit
+
+ 

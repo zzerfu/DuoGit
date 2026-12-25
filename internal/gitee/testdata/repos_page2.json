@@ -1,0 +1,19 @@
+[
+  {
+    "id": 202,
+    "name": "Legacy Notes",
+    "path": "notes",
+    "full_name": "alice/notes",
+    "description": "Personal notes",
+    "default_branch": "master",
+    "private": true,
+    "empty": false,
+    "clone_url": "https://gitee.com/alice/notes.git",
+    "ssh_url": "git@gitee.com:alice/notes.git",
+    "html_url": "https://gitee.com/alice/notes",
+    "pushed_at": "2026-12-19T08:00:00+08:00",
+    "updated_at": "2026-12-19T08:00:00+08:00",
+    "owner": { "login": "alice" },
+    "namespace": { "path": "alice" }
+  }
+]
