@@ -15,10 +15,10 @@
 
 | 平台 | 状态 | 说明 |
 | --- | --- | --- |
-| **macOS** | ✅ 已支持（最新 v0.1.1） | Apple Silicon (`arm64`)，macOS 12.0+，非沙盒 `.app` / `.dmg` |
-| **Windows** | 🚧 计划中 | 底层已按跨平台分层设计，Windows 版本将在后续版本支持 |
+| **macOS** | ✅ 已支持（最新 v0.1.2） | Apple Silicon (`arm64`)，macOS 12.0+，非沙盒 `.app` / `.dmg` |
+| **Windows** | ✅ 已支持（最新 v0.1.2） | `x86_64 (amd64)` 单文件便携版 `.exe`，Windows 10/11（需 WebView2 Runtime 与本机 Git） |
 
-> **下载安装**：前往 [Releases](https://github.com/zzerfu/DuoGit/releases) 下载 `DuoGit-0.1.1-arm64.dmg`。  
+> **下载安装**：前往 [Releases](https://github.com/zzerfu/DuoGit/releases) 下载 `DuoGit-0.1.2-arm64.dmg`（macOS）或 `DuoGit-0.1.2-windows-x64-portable.exe`（Windows 便携版）。  
 > 首次打开若遇到 macOS 提示“无法验证开发者”，可在终端执行：
 > ```bash
 > xattr -cr /Applications/DuoGit.app

@@ -1,5 +1,6 @@
 import {
   ProxyMode,
+  RepoPair,
   RepoVisibilityMode,
   SyncStatus,
 } from "../../bindings/duogit/internal/domain/models";
@@ -10,6 +11,7 @@ export interface StatusMeta {
   shortLabel: string;
   dotClass: string;
   textClass: string;
+  pillClass: string;
 }
 
 export const STATUS_META: Record<string, StatusMeta> = {
@@ -17,38 +19,106 @@ export const STATUS_META: Record<string, StatusMeta> = {
     key: SyncStatus.StatusGitHubOnly,
     label: "仅在 GitHub",
     shortLabel: "仅 GitHub",
-    dotClass: "bg-zinc-400 dark:bg-zinc-500",
+    dotClass: "bg-[var(--idle)]",
     textClass: "text-[var(--text-secondary)]",
+    pillClass: "dg-pill-idle",
   },
   [SyncStatus.StatusCodeBehind]: {
     key: SyncStatus.StatusCodeBehind,
     label: "代码落后",
     shortLabel: "代码落后",
-    dotClass: "bg-sky-500 dark:bg-sky-400",
-    textClass: "text-[var(--text-primary)]",
+    dotClass: "bg-[var(--accent)]",
+    textClass: "text-[var(--accent)]",
+    pillClass: "dg-pill-accent",
   },
   [SyncStatus.StatusMissingRelease]: {
     key: SyncStatus.StatusMissingRelease,
     label: "缺少 Release",
     shortLabel: "缺 Release",
-    dotClass: "bg-violet-500 dark:bg-violet-400",
-    textClass: "text-[var(--text-primary)]",
+    dotClass: "bg-[var(--accent)]",
+    textClass: "text-[var(--accent)]",
+    pillClass: "dg-pill-accent",
   },
   [SyncStatus.StatusRiskExceeded]: {
     key: SyncStatus.StatusRiskExceeded,
     label: "体积预警",
     shortLabel: "体积预警",
-    dotClass: "bg-amber-500 dark:bg-amber-400",
-    textClass: "text-amber-700 dark:text-amber-300",
+    dotClass: "bg-[var(--danger)]",
+    textClass: "text-[var(--danger)]",
+    pillClass: "dg-pill-danger",
   },
   [SyncStatus.StatusSynced]: {
     key: SyncStatus.StatusSynced,
     label: "已同步",
     shortLabel: "已同步",
-    dotClass: "bg-emerald-500 dark:bg-emerald-400",
-    textClass: "text-[var(--text-secondary)]",
+    dotClass: "bg-[var(--ok)]",
+    textClass: "text-[var(--ok)]",
+    pillClass: "dg-pill-ok",
   },
 };
+
+export interface OverviewStats {
+  total: number;
+  active: number;
+  excluded: number;
+  synced: number;
+  pending: number;
+  codeBehind: number;
+  githubOnly: number;
+  risk: number;
+  missingReleases: number;
+  missingAssets: number;
+  pendingBytes: number;
+  checking: number;
+}
+
+export function computeOverviewStats(pairs: RepoPair[]): OverviewStats {
+  const stats: OverviewStats = {
+    total: pairs.length,
+    active: 0,
+    excluded: 0,
+    synced: 0,
+    pending: 0,
+    codeBehind: 0,
+    githubOnly: 0,
+    risk: 0,
+    missingReleases: 0,
+    missingAssets: 0,
+    pendingBytes: 0,
+    checking: 0,
+  };
+
+  for (const p of pairs) {
+    if (p.excluded) {
+      stats.excluded += 1;
+      continue;
+    }
+    stats.active += 1;
+    const labels =
+      p.statuses && p.statuses.length > 0 ? p.statuses : [p.status];
+    if (p.status === SyncStatus.StatusSynced) {
+      stats.synced += 1;
+    }
+    if (labels.includes(SyncStatus.StatusCodeBehind)) {
+      stats.codeBehind += 1;
+    }
+    if (labels.includes(SyncStatus.StatusGitHubOnly)) {
+      stats.githubOnly += 1;
+    }
+    if (labels.includes(SyncStatus.StatusRiskExceeded)) {
+      stats.risk += 1;
+    }
+    stats.missingReleases += p.releaseDiff?.missingReleases || 0;
+    stats.missingAssets += p.releaseDiff?.missingAssets || 0;
+    stats.pendingBytes += p.releaseDiff?.pendingAssetSum || 0;
+    if (!p.detailLoaded) {
+      stats.checking += 1;
+    }
+  }
+
+  stats.pending = stats.active - stats.synced;
+  return stats;
+}
 
 export const STATUS_FILTER_ORDER: SyncStatus[] = [
   SyncStatus.StatusGitHubOnly,

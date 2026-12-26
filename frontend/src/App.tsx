@@ -51,7 +51,11 @@ import {
   useRepoUpdatedEvent,
   useTaskUpdatedEvent,
 } from "./hooks/useWailsEvents";
-import { extractErrorMessage, STATUS_META } from "./utils/format";
+import {
+  computeOverviewStats,
+  extractErrorMessage,
+  STATUS_META,
+} from "./utils/format";
 
 const MAX_LOG_LINES = 2000;
 
@@ -277,6 +281,8 @@ function App() {
     () => pairs.filter((p) => p.excluded).length,
     [pairs],
   );
+
+  const overviewStats = useMemo(() => computeOverviewStats(pairs), [pairs]);
 
   const counts = useMemo(() => {
     const out: Record<string, number> = {
@@ -505,7 +511,7 @@ function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden">
+    <div className="h-screen w-screen flex overflow-hidden bg-[var(--bg-app)]">
       <Sidebar
         activeFilter={filter}
         onFilterChange={setFilter}
@@ -521,12 +527,13 @@ function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         <div className="flex-1 flex min-h-0 overflow-hidden">
           <RepoTable
             viewTitle={viewTitle}
             pairs={filteredPairs}
             totalPairs={pairs.length}
+            stats={overviewStats}
             activeRepoKey={activeRepoKey}
             search={search}
             onSearchChange={setSearch}

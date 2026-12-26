@@ -512,42 +512,34 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
     >
       {/* Dimming backdrop */}
       <div
-        className="fixed inset-0 bg-black/25 dark:bg-black/48 animate-backdrop-in"
+        className="fixed inset-0 bg-black/20 dark:bg-black/45 animate-backdrop-in"
         onClick={onClose}
       />
 
       {/* Floating inspector sheet (zero layout shift on main table) */}
       <aside
-        className="relative z-10 w-[560px] max-w-[94vw] my-2 mr-2 rounded-xl flex flex-col overflow-hidden animate-drawer-in wails-nodrag"
+        className="relative z-10 w-[560px] max-w-[94vw] my-3 mr-3 rounded-[20px] flex flex-col overflow-hidden animate-drawer-in wails-nodrag"
         style={{
-          backgroundColor: "var(--bg-elevated)",
+          backgroundColor: "var(--bg-app)",
           boxShadow: "var(--shadow-sheet)",
         }}
       >
         {/* Top title bar */}
-        <div
-          className="px-4 py-3 border-b flex items-center justify-between gap-3 shrink-0"
-          style={{ borderColor: "var(--border-hairline)" }}
-        >
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <div className="text-[14px] font-semibold tracking-[-0.015em] truncate">
+            <div className="text-[17px] font-bold tracking-[-0.02em] truncate text-[var(--text-primary)]">
               {gh.name || pair.key}
             </div>
-            <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[var(--text-tertiary)]">
+            <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--text-tertiary)]">
               <span className="truncate">{pair.key}</span>
-              <span>·</span>
               {isExcluded ? (
-                <span className="inline-flex items-center gap-1 shrink-0 text-[var(--text-tertiary)]">
-                  <span className="w-[6px] h-[6px] rounded-full bg-zinc-400/70 dark:bg-zinc-600" />
+                <span className="dg-pill dg-pill-idle shrink-0">
+                  <span className="dg-dot text-[var(--idle)]" />
                   已排除
                 </span>
               ) : (
-                <span
-                  className={`inline-flex items-center gap-1 shrink-0 ${meta.textClass}`}
-                >
-                  <span
-                    className={`w-[6px] h-[6px] rounded-full ${meta.dotClass}`}
-                  />
+                <span className={`dg-pill ${meta.pillClass} shrink-0`}>
+                  <span className="dg-dot" />
                   {meta.label}
                 </span>
               )}
@@ -560,7 +552,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
               onClick={handleRefresh}
               disabled={refreshing}
               title="刷新详情"
-              className="h-[28px] w-[28px] rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-45 cursor-pointer transition-colors"
+              className="dg-btn dg-btn-ghost w-[30px] h-[30px] !p-0 rounded-lg"
             >
               <RefreshCw
                 className={`w-[14px] h-[14px] ${refreshing ? "animate-spin" : ""}`}
@@ -570,7 +562,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
               type="button"
               onClick={onClose}
               title="关闭抽屉 (Esc)"
-              className="h-[28px] w-[28px] rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
+              className="dg-btn dg-btn-ghost w-[30px] h-[30px] !p-0 rounded-lg"
             >
               <X className="w-[15px] h-[15px]" />
             </button>
@@ -578,20 +570,8 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
         </div>
 
         {/* 4-segment inspector navigation */}
-        <div
-          className="px-4 py-2 border-b shrink-0"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
-        >
-          <div
-            className="grid grid-cols-4 p-0.5 rounded-lg border"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-hairline)",
-            }}
-          >
+        <div className="px-5 pb-3 shrink-0">
+          <div className="dg-segment w-full grid-cols-4">
             <DrawerTabButton
               active={section === "overview"}
               icon={<Package className="w-3.5 h-3.5" />}
@@ -634,12 +614,11 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
         {/* Feedback banner */}
         {feedback && (
           <div
-            className={`px-4 py-2 border-b text-[12px] flex items-center justify-between gap-2 shrink-0 ${
+            className={`mx-5 mb-2 rounded-xl px-3 py-2 text-[12px] flex items-center justify-between gap-2 shrink-0 ${
               feedback.type === "ok"
-                ? "bg-emerald-500/8 text-emerald-700 dark:text-emerald-300"
-                : "bg-red-500/8 text-red-700 dark:text-red-300"
+                ? "bg-[var(--ok-soft)] text-[var(--ok)]"
+                : "bg-[var(--danger-soft)] text-[var(--danger)]"
             }`}
-            style={{ borderColor: "var(--border-hairline)" }}
           >
             <span className="truncate">{feedback.text}</span>
             <button
@@ -653,19 +632,13 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
         )}
 
         {/* Scrollable body */}
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-5">
           {/* TAB 1: OVERVIEW & SYNC */}
           {section === "overview" && (
-            <div className="divide-y divide-[var(--border-hairline)]">
-              <section className="px-4 py-3.5 space-y-2.5">
+            <div className="space-y-3">
+              <section className="dg-card p-4 space-y-3">
                 {isExcluded && (
-                  <div
-                    className="px-3 py-2 rounded-md border flex items-center justify-between gap-2 text-[12px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-hairline)",
-                    }}
-                  >
+                  <div className="px-3 py-2 rounded-xl bg-[var(--bg-subtle)] flex items-center justify-between gap-2 text-[12px]">
                     <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                       <Ban className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
                       该仓库已排除，无法勾选或同步
@@ -688,8 +661,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       onSyncRepo(pair.key, "full", oversizedPolicy)
                     }
                     disabled={!giteeReady || syncing || isExcluded}
-                    className="flex-1 h-[30px] px-3 rounded-md text-[12px] font-medium text-white flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-opacity"
-                    style={{ backgroundColor: "var(--accent)" }}
+                    className="dg-btn dg-btn-primary flex-1"
                   >
                     {syncing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     {isExcluded ? "已排除同步" : syncing ? "同步中…" : "全量同步"}
@@ -700,8 +672,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       onSyncRepo(pair.key, "code", oversizedPolicy)
                     }
                     disabled={!giteeReady || syncing || isExcluded}
-                    className="h-[30px] px-3 rounded-md border text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn"
                   >
                     仅代码
                   </button>
@@ -718,8 +689,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                           ? "目标仓库尚未创建，请先同步代码"
                           : undefined
                     }
-                    className="h-[30px] px-3 rounded-md border text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn"
                   >
                     仅 Release
                   </button>
@@ -736,11 +706,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                           e.target.value as OversizedAssetPolicy,
                         )
                       }
-                      className="h-[26px] px-2 rounded-md border text-[11.5px] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input h-[28px] text-[12px] cursor-pointer"
                     >
                       <option value={OversizedAssetPolicy.OversizedPolicySplit}>
                         分卷压缩（95MB/卷）
@@ -755,7 +721,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       type="button"
                       disabled={togglingExclude || syncing}
                       onClick={handleToggleExclude}
-                      className="text-[11.5px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-40"
+                      className="dg-btn dg-btn-ghost dg-btn-sm"
                     >
                       <Ban className="w-3 h-3" />
                       排除同步
@@ -764,10 +730,34 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </div>
               </section>
 
+              {/* Per-repo quick metrics */}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="dg-card p-3.5">
+                  <div className="dg-label">缺失版本</div>
+                  <div className="dg-metric-sm mt-1.5">
+                    {pair.detailLoaded ? diff?.missingReleases ?? 0 : "—"}
+                  </div>
+                </div>
+                <div className="dg-card p-3.5">
+                  <div className="dg-label">缺失附件</div>
+                  <div className="dg-metric-sm mt-1.5">
+                    {pair.detailLoaded ? diff?.missingAssets ?? 0 : "—"}
+                  </div>
+                </div>
+                <div className="dg-card p-3.5">
+                  <div className="dg-label">待传体积</div>
+                  <div className="dg-metric-sm mt-1.5">
+                    {pair.detailLoaded
+                      ? formatBytes(diff?.pendingAssetSum)
+                      : "—"}
+                  </div>
+                </div>
+              </div>
+
               {preflight && preflight.warnings && preflight.warnings.length > 0 && (
-                <section className="px-4 py-3 bg-amber-500/6 text-amber-900 dark:text-amber-200 space-y-1.5">
-                  <div className="text-[12px] font-medium flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                <section className="rounded-[16px] p-4 bg-[var(--danger-soft)] text-[var(--danger)] space-y-1.5">
+                  <div className="text-[12.5px] font-semibold flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     体积预警
                   </div>
                   <ul className="text-[11.5px] space-y-0.5 pl-5 list-disc">
@@ -777,7 +767,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                   </ul>
                   {preflight.oversizedBlobs &&
                     preflight.oversizedBlobs.length > 0 && (
-                      <ul className="pt-1 space-y-0.5 text-[11px] font-mono">
+                      <ul className="pt-1 space-y-0.5 text-[11px] font-mono tabular-nums">
                         {preflight.oversizedBlobs.map((b) => (
                           <li
                             key={b.sha}
@@ -796,13 +786,11 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </section>
               )}
 
-              <section className="px-4 py-3.5">
+              <section className="dg-card p-4 space-y-3">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] font-medium text-[var(--text-tertiary)]">
-                      GitHub 源仓库
-                    </div>
-                    <div className="text-[12.5px] font-medium truncate">
+                    <div className="dg-label font-medium">GitHub 源仓库</div>
+                    <div className="text-[13px] font-semibold truncate text-[var(--text-primary)]">
                       {gh.fullName}
                     </div>
                     <dl className="text-[11.5px] space-y-1 text-[var(--text-secondary)]">
@@ -823,12 +811,10 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                     className="space-y-1.5 min-w-0 pl-4 border-l"
                     style={{ borderColor: "var(--border-hairline)" }}
                   >
-                    <div className="text-[11px] font-medium text-[var(--text-tertiary)]">
-                      Gitee 目标仓库
-                    </div>
+                    <div className="dg-label font-medium">Gitee 目标仓库</div>
                     {gt ? (
                       <>
-                        <div className="text-[12.5px] font-medium truncate">
+                        <div className="text-[13px] font-semibold truncate text-[var(--text-primary)]">
                           {gt.fullName}
                         </div>
                         <dl className="text-[11.5px] space-y-1 text-[var(--text-secondary)]">
@@ -860,12 +846,9 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </div>
               </section>
 
-              <form
-                onSubmit={handleSaveMapping}
-                className="px-4 py-3.5 space-y-2.5"
-              >
+              <form onSubmit={handleSaveMapping} className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-medium flex items-center gap-1.5">
+                  <span className="dg-section-title flex items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
                     自定义映射路径
                   </span>
@@ -874,7 +857,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       type="button"
                       onClick={handleResetMapping}
                       disabled={savingMap}
-                      className="text-[11px] text-red-600 dark:text-red-400 inline-flex items-center gap-1 hover:underline cursor-pointer"
+                      className="text-[11.5px] text-[var(--danger)] inline-flex items-center gap-1 hover:underline cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                       恢复默认
@@ -884,55 +867,42 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
 
                 <div className="flex items-end gap-2">
                   <label className="flex-1 min-w-0 space-y-1">
-                    <span className="text-[11px] text-[var(--text-tertiary)]">
-                      Owner（可选）
-                    </span>
+                    <span className="dg-label">Owner（可选）</span>
                     <input
                       type="text"
                       value={giteeOwner}
                       onChange={(e) => setGiteeOwner(e.target.value)}
                       placeholder="自动匹配"
-                      className="w-full h-[28px] px-2 rounded-md border text-[12px]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-full h-[30px]"
                     />
                   </label>
                   <label className="flex-1 min-w-0 space-y-1">
-                    <span className="text-[11px] text-[var(--text-tertiary)]">
-                      仓库 Path
-                    </span>
+                    <span className="dg-label">仓库 Path</span>
                     <input
                       type="text"
                       value={giteePath}
                       onChange={(e) => setGiteePath(e.target.value)}
                       placeholder="repo-path"
-                      className="w-full h-[28px] px-2 rounded-md border text-[12px]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-full h-[30px]"
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={savingMap || !giteePath.trim()}
-                    className="h-[28px] px-3 rounded-md border text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer shrink-0"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn dg-btn-sm h-[30px] shrink-0"
                   >
                     {savingMap ? "保存中" : "应用"}
                   </button>
                 </div>
               </form>
 
-              <section className="px-4 py-3.5 space-y-2.5">
+              <section className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-medium">
+                  <span className="dg-section-title">
                     待同步 Release 差异（新 → 旧）
                   </span>
                   {diff && diff.skippedDrafts > 0 && (
-                    <span className="text-[11px] text-[var(--text-tertiary)]">
+                    <span className="dg-label">
                       跳过 {diff.skippedDrafts} 个草稿
                     </span>
                   )}
@@ -951,11 +921,11 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                     {diff.items.map((item) => (
                       <div
                         key={item.tagName}
-                        className="py-2 first:pt-0 last:pb-0 space-y-1"
+                        className="py-2.5 first:pt-0 last:pb-0 space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[12.5px] font-medium font-mono truncate">
+                            <span className="text-[13px] font-semibold font-mono truncate text-[var(--text-primary)]">
                               {item.tagName}
                             </span>
                             <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
@@ -965,7 +935,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                               )}
                             </span>
                           </div>
-                          <span className="text-[11px] text-[var(--text-secondary)] shrink-0">
+                          <span className="dg-pill dg-pill-accent shrink-0">
                             {item.action === "create_release"
                               ? "新建版本"
                               : "补传附件"}
@@ -974,7 +944,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
 
                         {item.missingAssets &&
                           item.missingAssets.length > 0 && (
-                            <ul className="space-y-1 pl-2 border-l border-[var(--border-hairline)]">
+                            <ul className="space-y-1 pl-2.5 border-l border-[var(--border-hairline)]">
                               {item.missingAssets.map((ad) => (
                                 <li
                                   key={ad.asset.name}
@@ -982,7 +952,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                                 >
                                   <span className="truncate flex items-center gap-1 text-[var(--text-secondary)]">
                                     {ad.oversized && (
-                                      <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />
+                                      <AlertTriangle className="w-3 h-3 text-[var(--danger)] shrink-0" />
                                     )}
                                     <span className="truncate">
                                       {ad.asset.name}
@@ -991,7 +961,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                                   <span
                                     className={`shrink-0 tabular-nums font-mono text-[11px] ${
                                       ad.oversized
-                                        ? "text-amber-600 dark:text-amber-400 font-medium"
+                                        ? "text-[var(--danger)] font-medium"
                                         : "text-[var(--text-tertiary)]"
                                     }`}
                                   >
@@ -1011,20 +981,11 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
 
           {/* TAB 2: INFO / ABOUT / RENAME / DELETE REPO */}
           {section === "info" && (
-            <div className="divide-y divide-[var(--border-hairline)]">
-              <form
-                onSubmit={handleSaveInfo}
-                className="px-4 py-4 space-y-3.5"
-              >
+            <div className="space-y-3">
+              <form onSubmit={handleSaveInfo} className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium">编辑目标</span>
-                  <div
-                    className="inline-flex p-0.5 rounded-md border text-[11.5px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-hairline)",
-                    }}
-                  >
+                  <span className="dg-section-title">编辑目标</span>
+                  <div className="dg-segment">
                     <PlatformPill
                       active={infoTarget === "github"}
                       label="GitHub"
@@ -1046,90 +1007,60 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="text-[11.5px] text-[var(--text-secondary)]">
-                    仓库名称
-                  </span>
+                  <span className="dg-label">仓库名称</span>
                   <input
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="repository-name"
-                    className="w-full h-[30px] px-2.5 rounded-md border text-[12.5px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input w-full"
                   />
                 </label>
 
                 {infoTarget === "gitee" && (
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] text-[var(--text-secondary)]">
-                      Gitee 仓库路径（Path）
-                    </span>
+                    <span className="dg-label">Gitee 仓库路径（Path）</span>
                     <input
                       type="text"
                       value={editPath}
                       onChange={(e) => setEditPath(e.target.value)}
                       placeholder="gitee-path"
-                      className="w-full h-[30px] px-2.5 rounded-md border text-[12.5px] font-mono"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-full font-mono"
                     />
                   </label>
                 )}
 
                 <label className="block space-y-1">
-                  <span className="text-[11.5px] text-[var(--text-secondary)]">
-                    仓库简介（About）
-                  </span>
+                  <span className="dg-label">仓库简介（About）</span>
                   <textarea
                     rows={3}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
                     placeholder="填写仓库简介描述…"
-                    className="w-full px-2.5 py-2 rounded-md border text-[12.5px] resize-y"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input w-full resize-y"
                   />
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] text-[var(--text-secondary)]">
-                      主页链接（Website）
-                    </span>
+                    <span className="dg-label">主页链接（Website）</span>
                     <input
                       type="text"
                       value={editHomepage}
                       onChange={(e) => setEditHomepage(e.target.value)}
                       placeholder="https://..."
-                      className="w-full h-[30px] px-2.5 rounded-md border text-[12px]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-full"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] text-[var(--text-secondary)]">
-                      仓库可见性
-                    </span>
+                    <span className="dg-label">仓库可见性</span>
                     <select
                       value={editPrivate ? "private" : "public"}
                       onChange={(e) =>
                         setEditPrivate(e.target.value === "private")
                       }
-                      className="w-full h-[30px] px-2.5 rounded-md border text-[12px]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-full"
                     >
                       <option value="public">公开</option>
                       <option value="private">私有</option>
@@ -1141,8 +1072,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                   <button
                     type="submit"
                     disabled={savingInfo || !editName.trim()}
-                    className="h-[30px] px-4 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer inline-flex items-center gap-1.5"
-                    style={{ backgroundColor: "var(--accent)" }}
+                    className="dg-btn dg-btn-primary"
                   >
                     {savingInfo ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1155,12 +1085,12 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
               </form>
 
               {/* Danger Zone: Delete Repository */}
-              <section className="px-4 py-4 space-y-3">
+              <section className="dg-card p-4 space-y-3">
                 <div>
-                  <div className="text-[12.5px] font-medium text-red-600 dark:text-red-400">
+                  <div className="dg-section-title text-[var(--danger)]">
                     危险操作 · 删除远程仓库
                   </div>
-                  <div className="text-[11.5px] text-[var(--text-tertiary)] mt-0.5">
+                  <div className="dg-label mt-0.5">
                     删除后远程代码、Tags 与 Releases 均不可恢复，请谨慎操作。
                   </div>
                 </div>
@@ -1172,7 +1102,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       setConfirmDeletePlatform("github");
                       setDeleteConfirmInput("");
                     }}
-                    className="h-[28px] px-3 rounded-md border border-red-500/30 text-[12px] text-red-600 dark:text-red-400 hover:bg-red-500/8 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="dg-btn dg-btn-danger dg-btn-sm"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     删除 GitHub 仓库
@@ -1185,7 +1115,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                         setConfirmDeletePlatform("gitee");
                         setDeleteConfirmInput("");
                       }}
-                      className="h-[28px] px-3 rounded-md border border-red-500/30 text-[12px] text-red-600 dark:text-red-400 hover:bg-red-500/8 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="dg-btn dg-btn-danger dg-btn-sm"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       删除 Gitee 仓库
@@ -1194,8 +1124,8 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </div>
 
                 {confirmDeletePlatform && (
-                  <div className="p-3 rounded-lg border border-red-500/35 bg-red-500/6 space-y-2.5">
-                    <div className="text-[12px] text-red-700 dark:text-red-300">
+                  <div className="rounded-xl p-3 bg-[var(--danger-soft)] space-y-2.5">
+                    <div className="text-[12px] text-[var(--danger)]">
                       即将永久删除{" "}
                       <span className="font-semibold">
                         {confirmDeletePlatform === "github"
@@ -1203,7 +1133,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                           : `Gitee (${gt?.fullName})`}
                       </span>
                       ，请输入{" "}
-                      <code className="font-mono px-1 py-0.5 rounded bg-red-500/12">
+                      <code className="font-mono px-1 py-0.5 rounded bg-[var(--bg-card)]">
                         {deleteTargetName}
                       </code>{" "}
                       确认：
@@ -1214,11 +1144,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                         value={deleteConfirmInput}
                         onChange={(e) => setDeleteConfirmInput(e.target.value)}
                         placeholder={deleteTargetName}
-                        className="flex-1 h-[28px] px-2.5 rounded-md border text-[12px] font-mono"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-control)",
-                        }}
+                        className="dg-input flex-1 h-[30px] font-mono"
                       />
                       <button
                         type="button"
@@ -1227,7 +1153,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                           deleteConfirmInput.trim() !== deleteTargetName
                         }
                         onClick={handleConfirmDeleteRepo}
-                        className="h-[28px] px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[12px] font-medium disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+                        className="dg-btn dg-btn-danger-solid dg-btn-sm"
                       >
                         {deletingRepo && (
                           <Loader2 className="w-3 h-3 animate-spin" />
@@ -1240,7 +1166,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                           setConfirmDeletePlatform(null);
                           setDeleteConfirmInput("");
                         }}
-                        className="h-[28px] px-2.5 rounded-md text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                        className="dg-btn dg-btn-ghost dg-btn-sm"
                       >
                         取消
                       </button>
@@ -1253,16 +1179,10 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
 
           {/* TAB 3: README EDITOR */}
           {section === "readme" && (
-            <div className="p-4 flex flex-col gap-3 h-full">
+            <div className="dg-card p-4 flex flex-col gap-3 min-h-full">
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2">
-                  <div
-                    className="inline-flex p-0.5 rounded-md border text-[11.5px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-hairline)",
-                    }}
-                  >
+                  <div className="dg-segment">
                     <PlatformPill
                       active={readmePlatform === "github"}
                       label="GitHub"
@@ -1275,7 +1195,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       onClick={() => setReadmePlatform("gitee")}
                     />
                   </div>
-                  <span className="text-[11.5px] font-mono text-[var(--text-tertiary)]">
+                  <span className="dg-label font-mono">
                     {readmeMeta?.path || "README.md"}
                     {readmeMeta && !readmeMeta.exists ? "（新建）" : ""}
                   </span>
@@ -1287,8 +1207,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                       type="button"
                       disabled={loadingReadme}
                       onClick={handleCopyOtherReadme}
-                      className="h-[26px] px-2 rounded-md border text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
-                      style={{ borderColor: "var(--border-control)" }}
+                      className="dg-btn dg-btn-sm"
                       title={`从 ${readmePlatform === "github" ? "Gitee" : "GitHub"} 读取 README 填入编辑器`}
                     >
                       <Copy className="w-3 h-3" />
@@ -1299,12 +1218,11 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                     type="button"
                     disabled={loadingReadme}
                     onClick={() => void loadReadme(readmePlatform)}
-                    className="h-[26px] w-[26px] rounded-md border flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-40"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn dg-btn-ghost w-[28px] h-[28px] !p-0 rounded-lg"
                     title="重新拉取 README"
                   >
                     <RefreshCw
-                      className={`w-3 h-3 ${loadingReadme ? "animate-spin" : ""}`}
+                      className={`w-3.5 h-3.5 ${loadingReadme ? "animate-spin" : ""}`}
                     />
                   </button>
                 </div>
@@ -1320,11 +1238,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                   value={readmeContent}
                   onChange={(e) => setReadmeContent(e.target.value)}
                   placeholder="# 项目标题&#10;&#10;在此直接编辑 Markdown 内容…"
-                  className="flex-1 min-h-[300px] w-full p-3 rounded-md border font-mono text-[12px] leading-relaxed resize-none select-text"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                  className="dg-input flex-1 min-h-[300px] w-full font-mono text-[12px] resize-none select-text"
                 />
               )}
 
@@ -1334,18 +1248,13 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                   value={readmeMessage}
                   onChange={(e) => setReadmeMessage(e.target.value)}
                   placeholder="Commit 信息（如 docs: update README.md）"
-                  className="flex-1 h-[30px] px-2.5 rounded-md border text-[12px] font-mono"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                  className="dg-input flex-1 font-mono"
                 />
                 <button
                   type="button"
                   disabled={savingReadme || loadingReadme}
                   onClick={handleSaveReadme}
-                  className="h-[30px] px-4 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer inline-flex items-center gap-1.5 shrink-0"
-                  style={{ backgroundColor: "var(--accent)" }}
+                  className="dg-btn dg-btn-primary shrink-0"
                 >
                   {savingReadme ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1360,15 +1269,9 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
 
           {/* TAB 4: RELEASES EDITOR & DELETE */}
           {section === "releases" && (
-            <div className="p-4 space-y-3">
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div
-                  className="inline-flex p-0.5 rounded-md border text-[11.5px]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-hairline)",
-                  }}
-                >
+                <div className="dg-segment">
                   <PlatformPill
                     active={releasePlatform === "github"}
                     label={`GitHub (${ghReleases.length})`}
@@ -1394,8 +1297,7 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                   type="button"
                   disabled={loadingReleases}
                   onClick={() => void loadReleases()}
-                  className="h-[26px] px-2.5 rounded-md border text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
-                  style={{ borderColor: "var(--border-control)" }}
+                  className="dg-btn dg-btn-sm"
                 >
                   <RefreshCw
                     className={`w-3 h-3 ${loadingReleases ? "animate-spin" : ""}`}
@@ -1404,198 +1306,182 @@ export const RepoDetailDrawer: React.FC<RepoDetailDrawerProps> = ({
                 </button>
               </div>
 
-              {loadingReleases ? (
-                <div className="py-12 flex items-center justify-center gap-2 text-[12px] text-[var(--text-tertiary)]">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  正在读取 Releases…
-                </div>
-              ) : activeReleases.length === 0 ? (
-                <div className="py-12 text-center text-[12px] text-[var(--text-tertiary)]">
-                  {releasePlatform === "github" ? "GitHub" : "Gitee"} 暂无 Release 记录
-                </div>
-              ) : (
-                <div className="divide-y divide-[var(--border-hairline)]">
-                  {activeReleases.map((rel) => {
-                    const isEditing = editingReleaseId === rel.id;
-                    const isConfirmingDelete =
-                      confirmDeleteReleaseId === rel.id;
-                    const isDeleting = deletingReleaseId === rel.id;
+              <div className="dg-card">
+                {loadingReleases ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-[12px] text-[var(--text-tertiary)]">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    正在读取 Releases…
+                  </div>
+                ) : activeReleases.length === 0 ? (
+                  <div className="py-12 text-center text-[12px] text-[var(--text-tertiary)]">
+                    {releasePlatform === "github" ? "GitHub" : "Gitee"} 暂无 Release 记录
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[var(--border-hairline)]">
+                    {activeReleases.map((rel) => {
+                      const isEditing = editingReleaseId === rel.id;
+                      const isConfirmingDelete =
+                        confirmDeleteReleaseId === rel.id;
+                      const isDeleting = deletingReleaseId === rel.id;
 
-                    return (
-                      <div key={rel.id} className="py-3 first:pt-1 space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[12.5px] font-semibold font-mono">
-                                {rel.tagName}
-                              </span>
-                              {rel.name && rel.name !== rel.tagName && (
-                                <span className="text-[12px] text-[var(--text-secondary)] truncate">
-                                  {rel.name}
+                      return (
+                        <div key={rel.id} className="p-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[13px] font-semibold font-mono text-[var(--text-primary)]">
+                                  {rel.tagName}
                                 </span>
-                              )}
-                              {rel.prerelease && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 text-amber-700 dark:text-amber-300">
-                                  预发布
-                                </span>
-                              )}
-                              {rel.draft && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-500/12 text-[var(--text-tertiary)]">
-                                  草稿
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-[var(--text-tertiary)] tabular-nums">
-                              {formatShortDate(
-                                rel.publishedAt || rel.createdAt,
-                              )}{" "}
-                              · {rel.assets?.length || 0} 个附件
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isConfirmingDelete ? (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={isDeleting}
-                                  onClick={() => void handleDeleteRelease(rel)}
-                                  className="h-[24px] px-2 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium cursor-pointer inline-flex items-center gap-1 disabled:opacity-45"
-                                >
-                                  {isDeleting && (
-                                    <Loader2 className="w-3 h-3 animate-spin" />
-                                  )}
-                                  确认删除
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setConfirmDeleteReleaseId(null)
-                                  }
-                                  className="h-[24px] px-2 rounded text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                                >
-                                  取消
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    isEditing
-                                      ? setEditingReleaseId(null)
-                                      : beginEditRelease(rel)
-                                  }
-                                  className="h-[24px] px-2 rounded border text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-1 cursor-pointer"
-                                  style={{ borderColor: "var(--border-control)" }}
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                  {isEditing ? "收起" : "编辑"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setConfirmDeleteReleaseId(rel.id);
-                                    setEditingReleaseId(null);
-                                  }}
-                                  className="h-[24px] w-[24px] rounded flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/8 cursor-pointer"
-                                  title="删除 Release"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {isEditing ? (
-                          <div
-                            className="p-3 rounded-lg border space-y-2.5"
-                            style={{
-                              backgroundColor: "var(--bg-subtle)",
-                              borderColor: "var(--border-hairline)",
-                            }}
-                          >
-                            <label className="block space-y-1">
-                              <span className="text-[11px] text-[var(--text-tertiary)]">
-                                发行标题
-                              </span>
-                              <input
-                                type="text"
-                                value={relName}
-                                onChange={(e) => setRelName(e.target.value)}
-                                className="w-full h-[28px] px-2.5 rounded-md border text-[12px]"
-                                style={{
-                                  backgroundColor: "var(--bg-canvas)",
-                                  borderColor: "var(--border-control)",
-                                }}
-                              />
-                            </label>
-
-                            <label className="block space-y-1">
-                              <span className="text-[11px] text-[var(--text-tertiary)]">
-                                发行说明（Markdown）
-                              </span>
-                              <textarea
-                                rows={6}
-                                value={relBody}
-                                onChange={(e) => setRelBody(e.target.value)}
-                                className="w-full p-2.5 rounded-md border font-mono text-[11.5px] leading-relaxed resize-y select-text"
-                                style={{
-                                  backgroundColor: "var(--bg-canvas)",
-                                  borderColor: "var(--border-control)",
-                                }}
-                              />
-                            </label>
-
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-secondary)] cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={relPrerelease}
-                                  onChange={(e) =>
-                                    setRelPrerelease(e.target.checked)
-                                  }
-                                  className="rounded accent-[var(--accent)]"
-                                />
-                                <span>预发布版本（Pre-release）</span>
-                              </label>
-
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingReleaseId(null)}
-                                  className="h-[26px] px-2.5 rounded-md text-[11.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                                >
-                                  取消
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={savingRelease}
-                                  onClick={handleSaveRelease}
-                                  className="h-[26px] px-3 rounded-md text-[11.5px] font-medium text-white disabled:opacity-45 cursor-pointer inline-flex items-center gap-1"
-                                  style={{ backgroundColor: "var(--accent)" }}
-                                >
-                                  {savingRelease && (
-                                    <Loader2 className="w-3 h-3 animate-spin" />
-                                  )}
-                                  保存
-                                </button>
+                                {rel.name && rel.name !== rel.tagName && (
+                                  <span className="text-[12px] text-[var(--text-secondary)] truncate">
+                                    {rel.name}
+                                  </span>
+                                )}
+                                {rel.prerelease && (
+                                  <span className="dg-pill dg-pill-idle">
+                                    预发布
+                                  </span>
+                                )}
+                                {rel.draft && (
+                                  <span className="dg-pill dg-pill-idle">
+                                    草稿
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 dg-label tabular-nums">
+                                {formatShortDate(
+                                  rel.publishedAt || rel.createdAt,
+                                )}{" "}
+                                · {rel.assets?.length || 0} 个附件
                               </div>
                             </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              {isConfirmingDelete ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isDeleting}
+                                    onClick={() => void handleDeleteRelease(rel)}
+                                    className="dg-btn dg-btn-danger-solid dg-btn-sm"
+                                  >
+                                    {isDeleting && (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    )}
+                                    确认删除
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmDeleteReleaseId(null)
+                                    }
+                                    className="dg-btn dg-btn-ghost dg-btn-sm"
+                                  >
+                                    取消
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      isEditing
+                                        ? setEditingReleaseId(null)
+                                        : beginEditRelease(rel)
+                                    }
+                                    className="dg-btn dg-btn-sm"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                    {isEditing ? "收起" : "编辑"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmDeleteReleaseId(rel.id);
+                                      setEditingReleaseId(null);
+                                    }}
+                                    className="dg-btn dg-btn-ghost w-[28px] h-[28px] !p-0 rounded-lg hover:text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+                                    title="删除 Release"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        ) : (
-                          rel.body && (
-                            <p className="text-[11.5px] text-[var(--text-secondary)] line-clamp-3 whitespace-pre-wrap break-words">
-                              {rel.body}
-                            </p>
-                          )
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+
+                          {isEditing ? (
+                            <div className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2.5">
+                              <label className="block space-y-1">
+                                <span className="dg-label">发行标题</span>
+                                <input
+                                  type="text"
+                                  value={relName}
+                                  onChange={(e) => setRelName(e.target.value)}
+                                  className="dg-input w-full h-[30px]"
+                                />
+                              </label>
+
+                              <label className="block space-y-1">
+                                <span className="dg-label">
+                                  发行说明（Markdown）
+                                </span>
+                                <textarea
+                                  rows={6}
+                                  value={relBody}
+                                  onChange={(e) => setRelBody(e.target.value)}
+                                  className="dg-input w-full font-mono text-[11.5px] resize-y select-text"
+                                />
+                              </label>
+
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-secondary)] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={relPrerelease}
+                                    onChange={(e) =>
+                                      setRelPrerelease(e.target.checked)
+                                    }
+                                    className="rounded"
+                                  />
+                                  <span>预发布版本（Pre-release）</span>
+                                </label>
+
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingReleaseId(null)}
+                                    className="dg-btn dg-btn-ghost dg-btn-sm"
+                                  >
+                                    取消
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={savingRelease}
+                                    onClick={handleSaveRelease}
+                                    className="dg-btn dg-btn-primary dg-btn-sm"
+                                  >
+                                    {savingRelease && (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    )}
+                                    保存
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            rel.body && (
+                              <p className="text-[11.5px] text-[var(--text-secondary)] line-clamp-3 whitespace-pre-wrap break-words">
+                                {rel.body}
+                              </p>
+                            )
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1613,11 +1499,8 @@ const DrawerTabButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="h-[26px] w-full rounded-md text-[11.5px] font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-    style={{
-      backgroundColor: active ? "var(--bg-active)" : "transparent",
-      color: active ? "var(--accent)" : "var(--text-secondary)",
-    }}
+    data-active={active}
+    className="dg-segment-item w-full"
   >
     {icon}
     {label}
@@ -1634,11 +1517,8 @@ const PlatformPill: React.FC<{
     type="button"
     disabled={disabled}
     onClick={onClick}
-    className="h-[24px] px-2.5 rounded text-[11.5px] font-medium transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-    style={{
-      backgroundColor: active ? "var(--bg-active)" : "transparent",
-      color: active ? "var(--accent)" : "var(--text-secondary)",
-    }}
+    data-active={active}
+    className="dg-segment-item"
   >
     {label}
   </button>

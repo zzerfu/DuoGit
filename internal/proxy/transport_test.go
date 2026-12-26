@@ -355,3 +355,54 @@ func TestGiteeProxy_IndependentHTTPAndDirectFallback(t *testing.T) {
 		t.Fatalf("expected Gitee HTTP proxy in git env/args, got env=%v args=%v", gtEnv2, gtArgs2)
 	}
 }
+
+func TestParseWindowsProxySettings(t *testing.T) {
+	// Single host:port format sets both HTTP and HTTPS proxies.
+	single, ok := ParseWindowsProxySettings("127.0.0.1:7890", "<local>;*.internal.corp;192.168.*")
+	if !ok {
+		t.Fatalf("expected active proxy for single host:port")
+	}
+	if single.HTTPProxy != "http://127.0.0.1:7890" || single.HTTPSProxy != "http://127.0.0.1:7890" || single.SOCKSProxy != "" {
+		t.Fatalf("unexpected single parse result: %+v", single)
+	}
+	if strings.Contains(single.NoProxy, "<local>") {
+		t.Errorf("expected <local> stripped from NoProxy, got %q", single.NoProxy)
+	}
+	for _, want := range []string{"localhost", "127.0.0.1", "::1", ".internal.corp", "192.168.0.0/16"} {
+		if !strings.Contains(single.NoProxy, want) {
+			t.Errorf("NoProxy %q missing %q", single.NoProxy, want)
+		}
+	}
+
+	// Single scheme-prefixed http:// URL.
+	httpURL, ok := ParseWindowsProxySettings("http://127.0.0.1:8080", "")
+	if !ok || httpURL.HTTPProxy != "http://127.0.0.1:8080" || httpURL.HTTPSProxy != "http://127.0.0.1:8080" {
+		t.Fatalf("unexpected http URL parse result: ok=%v got=%+v", ok, httpURL)
+	}
+
+	// Single socks address sets SOCKSProxy only.
+	socksOnly, ok := ParseWindowsProxySettings("socks5://127.0.0.1:1080", "")
+	if !ok || socksOnly.SOCKSProxy != "socks5://127.0.0.1:1080" || socksOnly.HTTPProxy != "" || socksOnly.HTTPSProxy != "" {
+		t.Fatalf("unexpected socks parse result: ok=%v got=%+v", ok, socksOnly)
+	}
+
+	// Per-protocol format.
+	perProto, ok := ParseWindowsProxySettings("http=127.0.0.1:7890;https=127.0.0.1:7891;socks=127.0.0.1:7892", "localhost;*.local")
+	if !ok {
+		t.Fatalf("expected active proxy for per-protocol format")
+	}
+	if perProto.HTTPProxy != "http://127.0.0.1:7890" || perProto.HTTPSProxy != "http://127.0.0.1:7891" || perProto.SOCKSProxy != "socks5://127.0.0.1:7892" {
+		t.Fatalf("unexpected per-protocol parse result: %+v", perProto)
+	}
+	if !strings.Contains(perProto.NoProxy, ".local") {
+		t.Errorf("NoProxy %q missing .local", perProto.NoProxy)
+	}
+
+	// Empty server disables proxy.
+	if _, ok := ParseWindowsProxySettings("   ", "<local>"); ok {
+		t.Fatalf("expected empty ProxyServer to return ok=false")
+	}
+	if _, ok := ParseWindowsProxySettings("ftp=127.0.0.1:2121", ""); ok {
+		t.Fatalf("expected unsupported-only protocol to return ok=false")
+	}
+}

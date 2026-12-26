@@ -41,6 +41,10 @@ interface SettingsModalProps {
   onUpdated: () => void;
 }
 
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac/i.test(navigator.platform || navigator.userAgent);
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   availableRepos,
@@ -282,37 +286,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       aria-label="偏好设置"
     >
       <div
-        className="fixed inset-0 bg-black/28 dark:bg-black/52 animate-backdrop-in"
+        className="fixed inset-0 bg-black/20 dark:bg-black/45 animate-backdrop-in"
         onClick={onClose}
       />
 
       {/* Strictly fixed-size macOS Preferences window across all 3 tabs */}
       <div
-        className="relative z-10 w-[600px] h-[540px] max-w-[94vw] max-h-[86vh] rounded-xl flex flex-col overflow-hidden animate-modal-in wails-nodrag"
+        className="relative z-10 w-[600px] h-[540px] max-w-[94vw] max-h-[86vh] rounded-[20px] flex flex-col overflow-hidden animate-modal-in wails-nodrag"
         style={{
-          backgroundColor: "var(--bg-elevated)",
+          backgroundColor: "var(--bg-app)",
           boxShadow: "var(--shadow-sheet)",
         }}
       >
         {/* Top bar with symmetric equal-width 3-column segmented control */}
-        <div
-          className="h-[52px] px-4 border-b flex items-center justify-between gap-3 shrink-0"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
-        >
-          <span className="text-[13.5px] font-semibold tracking-[-0.015em] w-[72px]">
+        <div className="h-[56px] px-5 flex items-center justify-between gap-3 shrink-0">
+          <span className="text-[15px] font-bold tracking-[-0.02em] w-[88px] text-[var(--text-primary)]">
             偏好设置
           </span>
 
-          <div
-            className="grid grid-cols-3 w-[252px] p-0.5 rounded-lg border"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-hairline)",
-            }}
-          >
+          <div className="dg-segment grid-cols-3 w-[264px]">
             <TabButton
               active={tab === "accounts"}
               icon={<KeyRound className="w-3.5 h-3.5" />}
@@ -342,12 +334,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </div>
 
-          <div className="w-[72px] flex justify-end">
+          <div className="w-[88px] flex justify-end">
             <button
               type="button"
               onClick={onClose}
               title="关闭 (Esc)"
-              className="h-[26px] w-[26px] rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+              className="dg-btn dg-btn-ghost w-[28px] h-[28px] !p-0 rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -355,15 +347,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Fixed-frame scrollable body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 space-y-3">
           {tab === "accounts" && (
-            <div className="divide-y divide-[var(--border-hairline)]">
+            <>
               {/* GitHub account */}
-              <div className="pb-5 space-y-2.5">
+              <div className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[13px] font-medium">GitHub</div>
-                    <div className="text-[11.5px] text-[var(--text-tertiary)] truncate">
+                    <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                      GitHub
+                    </div>
+                    <div className="dg-label truncate mt-0.5">
                       {ghStatus?.connected
                         ? `@${ghStatus.username}${ghStatus.latencyMs != null ? ` · ${ghStatus.latencyMs}ms` : ""}${ghStatus.scopes?.length ? ` · ${ghStatus.scopes.join(", ")}` : ""}`
                         : "Personal Access Token（Classic 或 Fine-grained）"}
@@ -382,18 +376,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? "已存至钥匙串，输入新 Token 可覆盖"
                         : "ghp_... / github_pat_..."
                     }
-                    className="flex-1 h-[30px] px-2.5 rounded-md border text-[12px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleSaveGH}
                     disabled={busy !== "" || !ghToken.trim()}
-                    className="h-[30px] px-3 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
-                    style={{ backgroundColor: "var(--accent)" }}
+                    className="dg-btn dg-btn-primary"
                   >
                     {busy === "gh-save" && (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -404,8 +393,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => handleTest("github")}
                     disabled={busy !== "" || !ghStatus?.configured}
-                    className="h-[30px] px-2.5 rounded-md border text-[12px] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn"
                   >
                     测试
                   </button>
@@ -414,7 +402,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={() => handleClear("github")}
                       disabled={busy !== ""}
-                      className="h-[30px] px-2.5 rounded-md text-[12px] text-red-600 dark:text-red-400 hover:bg-red-500/8 disabled:opacity-40 cursor-pointer"
+                      className="dg-btn dg-btn-danger"
                     >
                       清除
                     </button>
@@ -423,11 +411,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Gitee account */}
-              <div className="pt-5 pb-3 space-y-2.5">
+              <div className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[13px] font-medium">Gitee</div>
-                    <div className="text-[11.5px] text-[var(--text-tertiary)] truncate">
+                    <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                      Gitee
+                    </div>
+                    <div className="dg-label truncate mt-0.5">
                       {gtStatus?.connected
                         ? `@${gtStatus.username}${gtStatus.latencyMs != null ? ` · ${gtStatus.latencyMs}ms` : ""}`
                         : "私人令牌（需包含 projects / user_info 权限）"}
@@ -446,18 +436,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? "已存至钥匙串，输入新令牌可覆盖"
                         : "粘贴 Gitee 私人令牌"
                     }
-                    className="flex-1 h-[30px] px-2.5 rounded-md border text-[12px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleSaveGT}
                     disabled={busy !== "" || !gtToken.trim()}
-                    className="h-[30px] px-3 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
-                    style={{ backgroundColor: "var(--accent)" }}
+                    className="dg-btn dg-btn-primary"
                   >
                     {busy === "gt-save" && (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -468,8 +453,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => handleTest("gitee")}
                     disabled={busy !== "" || !gtStatus?.configured}
-                    className="h-[30px] px-2.5 rounded-md border text-[12px] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn"
                   >
                     测试
                   </button>
@@ -478,23 +462,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={() => handleClear("gitee")}
                       disabled={busy !== ""}
-                      className="h-[30px] px-2.5 rounded-md text-[12px] text-red-600 dark:text-red-400 hover:bg-red-500/8 disabled:opacity-40 cursor-pointer"
+                      className="dg-btn dg-btn-danger"
                     >
                       清除
                     </button>
                   )}
                 </div>
               </div>
-            </div>
+            </>
           )}
 
           {tab === "network" && config && (
-            <div className="divide-y divide-[var(--border-hairline)]">
-              <div className="pb-5 space-y-3">
+            <>
+              <div className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-[13px] font-medium">GitHub 代理</div>
-                    <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                    <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                      GitHub 代理
+                    </div>
+                    <div className="dg-label mt-0.5">
                       作用于 GitHub API、Release 附件下载与 Git 拉取
                     </div>
                   </div>
@@ -503,11 +489,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       updateGitHubProxy({ mode: e.target.value as ProxyMode })
                     }
-                    className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[156px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input min-w-[164px]"
                   >
                     <option value={ProxyMode.ProxySystem}>跟随系统代理</option>
                     <option value={ProxyMode.ProxyHTTP}>HTTP 代理</option>
@@ -533,21 +515,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           ? "socks5://127.0.0.1:1080"
                           : "http://127.0.0.1:7890"
                       }
-                      className="w-[300px] h-[30px] px-2.5 rounded-md border text-[12px] font-mono"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-[300px] font-mono"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="pt-5 space-y-3">
+              <div className="dg-card p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-[13px] font-medium">Gitee 代理</div>
-                    <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                    <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                      Gitee 代理
+                    </div>
+                    <div className="dg-label mt-0.5">
                       作用于 Gitee API、Release 附件上传与 Git 推送
                     </div>
                   </div>
@@ -556,11 +536,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) =>
                       updateGiteeProxy({ mode: e.target.value as ProxyMode })
                     }
-                    className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[156px]"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input min-w-[164px]"
                   >
                     <option value={ProxyMode.ProxyNone}>直连（默认）</option>
                     <option value={ProxyMode.ProxySystem}>跟随系统代理</option>
@@ -586,161 +562,144 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           ? "socks5://127.0.0.1:1080"
                           : "http://127.0.0.1:7890"
                       }
-                      className="w-[300px] h-[30px] px-2.5 rounded-md border text-[12px] font-mono"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input w-[300px] font-mono"
                     />
                   </div>
                 )}
               </div>
-            </div>
+            </>
           )}
 
           {tab === "sync" && config && (
-            <div className="divide-y divide-[var(--border-hairline)]">
-              {/* New Gitee repo visibility dropdown */}
-              <SettingRow
-                title="新建仓库可见性"
-                subtitle="自动在 Gitee 建仓时使用的权限策略"
-              >
-                <select
-                  value={visibilityValue}
-                  onChange={(e) => {
-                    const nextMode = e.target.value as RepoVisibilityMode;
-                    setConfig(
-                      new AppConfig({
-                        ...config,
-                        newRepoVisibility: nextMode,
-                        createPrivateRepo:
-                          nextMode === RepoVisibilityMode.RepoVisibilityPrivate,
-                      }),
-                    );
-                  }}
-                  className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[160px]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+            <>
+              <div className="dg-group">
+                {/* New Gitee repo visibility dropdown */}
+                <SettingRow
+                  title="新建仓库可见性"
+                  subtitle="自动在 Gitee 建仓时使用的权限策略"
                 >
-                  <option value={RepoVisibilityMode.RepoVisibilityPrivate}>
-                    私有
-                  </option>
-                  <option value={RepoVisibilityMode.RepoVisibilityPublic}>
-                    公开
-                  </option>
-                  <option value={RepoVisibilityMode.RepoVisibilityFollowSource}>
-                    跟随另一仓库
-                  </option>
-                </select>
-              </SettingRow>
+                  <select
+                    value={visibilityValue}
+                    onChange={(e) => {
+                      const nextMode = e.target.value as RepoVisibilityMode;
+                      setConfig(
+                        new AppConfig({
+                          ...config,
+                          newRepoVisibility: nextMode,
+                          createPrivateRepo:
+                            nextMode ===
+                            RepoVisibilityMode.RepoVisibilityPrivate,
+                        }),
+                      );
+                    }}
+                    className="dg-input min-w-[170px]"
+                  >
+                    <option value={RepoVisibilityMode.RepoVisibilityPrivate}>
+                      私有
+                    </option>
+                    <option value={RepoVisibilityMode.RepoVisibilityPublic}>
+                      公开
+                    </option>
+                    <option value={RepoVisibilityMode.RepoVisibilityFollowSource}>
+                      跟随另一仓库
+                    </option>
+                  </select>
+                </SettingRow>
 
-              {/* Download concurrency */}
-              <SettingRow
-                title="Release 下载线程"
-                subtitle="大附件 HTTP Range 并行分片数"
-              >
-                <select
-                  value={config.downloadThreads || 4}
-                  onChange={(e) =>
-                    setConfig(
-                      new AppConfig({
-                        ...config,
-                        downloadThreads: Number(e.target.value) || 4,
-                      }),
-                    )
-                  }
-                  className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[160px]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                {/* Download concurrency */}
+                <SettingRow
+                  title="Release 下载线程"
+                  subtitle="大附件 HTTP Range 并行分片数"
                 >
-                  <option value={1}>1 线程（单连接）</option>
-                  <option value={2}>2 线程</option>
-                  <option value={4}>4 线程（默认）</option>
-                  <option value={8}>8 线程</option>
-                  <option value={16}>16 线程</option>
-                </select>
-              </SettingRow>
+                  <select
+                    value={config.downloadThreads || 4}
+                    onChange={(e) =>
+                      setConfig(
+                        new AppConfig({
+                          ...config,
+                          downloadThreads: Number(e.target.value) || 4,
+                        }),
+                      )
+                    }
+                    className="dg-input min-w-[170px]"
+                  >
+                    <option value={1}>1 线程（单连接）</option>
+                    <option value={2}>2 线程</option>
+                    <option value={4}>4 线程（默认）</option>
+                    <option value={8}>8 线程</option>
+                    <option value={16}>16 线程</option>
+                  </select>
+                </SettingRow>
 
-              {/* Git transport */}
-              <SettingRow
-                title="Git 传输协议"
-                subtitle="拉取与镜像推送使用的协议"
-              >
-                <select
-                  value={config.gitTransport}
-                  onChange={(e) =>
-                    setConfig(
-                      new AppConfig({
-                        ...config,
-                        gitTransport: e.target.value as GitTransport,
-                      }),
-                    )
-                  }
-                  className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[160px]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                {/* Git transport */}
+                <SettingRow
+                  title="Git 传输协议"
+                  subtitle="拉取与镜像推送使用的协议"
                 >
-                  <option value={GitTransport.TransportHTTPS}>HTTPS</option>
-                  <option value={GitTransport.TransportSSH}>
-                    SSH（~/.ssh）
-                  </option>
-                </select>
-              </SettingRow>
+                  <select
+                    value={config.gitTransport}
+                    onChange={(e) =>
+                      setConfig(
+                        new AppConfig({
+                          ...config,
+                          gitTransport: e.target.value as GitTransport,
+                        }),
+                      )
+                    }
+                    className="dg-input min-w-[170px]"
+                  >
+                    <option value={GitTransport.TransportHTTPS}>HTTPS</option>
+                    <option value={GitTransport.TransportSSH}>
+                      SSH（~/.ssh）
+                    </option>
+                  </select>
+                </SettingRow>
 
-              {/* Oversized (>100MB) release asset handling policy */}
-              <SettingRow
-                title="超 100MB 附件处理"
-                subtitle="Gitee 单附件超 100MB 时的自动策略"
-              >
-                <select
-                  value={oversizedPolicyValue}
-                  onChange={(e) => {
-                    const nextPolicy = e.target.value as OversizedAssetPolicy;
-                    setConfig(
-                      new AppConfig({
-                        ...config,
-                        oversizedAssetPolicy: nextPolicy,
-                        skipOversizedAssets:
-                          nextPolicy ===
-                          OversizedAssetPolicy.OversizedPolicySkip,
-                      }),
-                    );
-                  }}
-                  className="h-[30px] px-2.5 rounded-md border text-[12px] min-w-[160px]"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                {/* Oversized (>100MB) release asset handling policy */}
+                <SettingRow
+                  title="超 100MB 附件处理"
+                  subtitle="Gitee 单附件超 100MB 时的自动策略"
                 >
-                  <option value={OversizedAssetPolicy.OversizedPolicySplit}>
-                    分卷压缩（95MB/卷）
-                  </option>
-                  <option value={OversizedAssetPolicy.OversizedPolicySkip}>
-                    跳过超限附件
-                  </option>
-                </select>
-              </SettingRow>
+                  <select
+                    value={oversizedPolicyValue}
+                    onChange={(e) => {
+                      const nextPolicy = e.target.value as OversizedAssetPolicy;
+                      setConfig(
+                        new AppConfig({
+                          ...config,
+                          oversizedAssetPolicy: nextPolicy,
+                          skipOversizedAssets:
+                            nextPolicy ===
+                            OversizedAssetPolicy.OversizedPolicySkip,
+                        }),
+                      );
+                    }}
+                    className="dg-input min-w-[170px]"
+                  >
+                    <option value={OversizedAssetPolicy.OversizedPolicySplit}>
+                      分卷压缩（95MB/卷）
+                    </option>
+                    <option value={OversizedAssetPolicy.OversizedPolicySkip}>
+                      跳过超限附件
+                    </option>
+                  </select>
+                </SettingRow>
+              </div>
 
               {/* Excluded repositories */}
-              <div className="py-3 space-y-2.5">
+              <div className="dg-card p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[12.5px] font-medium flex items-center gap-1.5">
+                    <div className="text-[13px] font-medium flex items-center gap-1.5 text-[var(--text-primary)]">
                       <Ban className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
                       排除仓库
                     </div>
-                    <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                    <div className="dg-label mt-0.5">
                       排除后的仓库无法勾选且禁止同步（支持 owner/repo 或仓库名）
                     </div>
                   </div>
                   {excludedRepos.length > 0 && (
-                    <span className="text-[11px] text-[var(--text-tertiary)] tabular-nums shrink-0">
+                    <span className="dg-label tabular-nums shrink-0">
                       {excludedRepos.length} 个
                     </span>
                   )}
@@ -756,11 +715,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           addExcludedRepo(e.target.value);
                         }
                       }}
-                      className="h-[28px] px-2 rounded-md border text-[12px] max-w-[200px]"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        borderColor: "var(--border-control)",
-                      }}
+                      className="dg-input h-[30px] max-w-[200px]"
                     >
                       <option value="">从列表选择排除…</option>
                       {selectableRepos.map((repo) => (
@@ -782,18 +737,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }
                     }}
                     placeholder="输入 owner/repo 或仓库名"
-                    className="flex-1 h-[28px] px-2.5 rounded-md border text-[12px] font-mono"
-                    style={{
-                      backgroundColor: "var(--bg-subtle)",
-                      borderColor: "var(--border-control)",
-                    }}
+                    className="dg-input flex-1 h-[30px] font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => addExcludedRepo(excludeInput)}
                     disabled={!excludeInput.trim()}
-                    className="h-[28px] px-2.5 rounded-md border text-[12px] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 shrink-0"
-                    style={{ borderColor: "var(--border-control)" }}
+                    className="dg-btn dg-btn-sm h-[30px] shrink-0"
                   >
                     <Plus className="w-3 h-3" />
                     添加
@@ -805,11 +755,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {excludedRepos.map((repo) => (
                       <span
                         key={repo}
-                        className="inline-flex items-center gap-1.5 h-[24px] pl-2 pr-1 rounded-md border text-[11.5px] font-mono text-[var(--text-secondary)]"
-                        style={{
-                          backgroundColor: "var(--bg-subtle)",
-                          borderColor: "var(--border-hairline)",
-                        }}
+                        className="inline-flex items-center gap-1.5 h-[26px] pl-2.5 pr-1 rounded-lg border text-[11.5px] font-mono text-[var(--text-secondary)] bg-[var(--bg-subtle)]"
+                        style={{ borderColor: "var(--border-hairline)" }}
                       >
                         <span className="max-w-[220px] truncate">{repo}</span>
                         <button
@@ -824,15 +771,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="text-[11.5px] text-[var(--text-tertiary)]">
-                    暂无排除仓库
-                  </div>
+                  <div className="dg-label">暂无排除仓库</div>
                 )}
               </div>
 
               {/* Bare cache directory */}
-              <div className="py-3 space-y-1.5">
-                <div className="text-[12.5px] font-medium">Bare 缓存目录</div>
+              <div className="dg-card p-4 space-y-2">
+                <div className="text-[13px] font-medium text-[var(--text-primary)]">
+                  Bare 缓存目录
+                </div>
                 <input
                   type="text"
                   value={config.cacheDir}
@@ -841,40 +788,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       new AppConfig({ ...config, cacheDir: e.target.value }),
                     )
                   }
-                  className="w-full h-[30px] px-2.5 rounded-md border text-[12px] font-mono"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-control)",
-                  }}
+                  className="dg-input w-full font-mono"
                 />
               </div>
-            </div>
+            </>
           )}
         </div>
 
         {/* Fixed bottom footer across all 3 tabs */}
         <div
-          className="h-[52px] px-5 border-t flex items-center justify-between gap-3 shrink-0"
-          style={{
-            backgroundColor: "var(--bg-subtle)",
-            borderColor: "var(--border-hairline)",
-          }}
+          className="h-[56px] px-5 border-t flex items-center justify-between gap-3 shrink-0"
+          style={{ borderColor: "var(--border-hairline)" }}
         >
           <div className="min-w-0 text-[12px] truncate">
             {feedback ? (
               <span
                 className={
                   feedback.type === "ok"
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-red-600 dark:text-red-400"
+                    ? "text-[var(--ok)]"
+                    : "text-[var(--danger)]"
                 }
               >
                 {feedback.text}
               </span>
             ) : (
-              <span className="text-[var(--text-tertiary)] text-[11.5px]">
+              <span className="dg-label">
                 {tab === "accounts"
-                  ? "凭证仅存储于本机 macOS 钥匙串（Keychain）"
+                  ? isMac
+                    ? "凭证仅存储于本机 macOS 钥匙串（Keychain）"
+                    : "凭证仅存储于本机 Windows 凭据管理器"
                   : tab === "network"
                     ? "GitHub 与 Gitee 网络栈完全隔离"
                     : "修改后点击右侧按钮保存生效"}
@@ -884,12 +826,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="shrink-0">
             {tab === "accounts" && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-[30px] px-4 rounded-md border text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                style={{ borderColor: "var(--border-control)" }}
-              >
+              <button type="button" onClick={onClose} className="dg-btn">
                 完成
               </button>
             )}
@@ -898,8 +835,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="button"
                 onClick={handleSaveProxy}
                 disabled={busy !== "" || !config}
-                className="h-[30px] px-4 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
+                className="dg-btn dg-btn-primary"
               >
                 应用网络设置
               </button>
@@ -909,8 +845,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="button"
                 onClick={handleSaveGeneral}
                 disabled={busy !== "" || !config}
-                className="h-[30px] px-4 rounded-md text-[12px] font-medium text-white disabled:opacity-40 cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
+                className="dg-btn dg-btn-primary"
               >
                 保存同步设置
               </button>
@@ -931,11 +866,8 @@ const TabButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="h-[26px] w-full rounded-md text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-    style={{
-      backgroundColor: active ? "var(--bg-active)" : "transparent",
-      color: active ? "var(--accent)" : "var(--text-secondary)",
-    }}
+    data-active={active}
+    className="dg-segment-item w-full"
   >
     {icon}
     {label}
@@ -947,12 +879,12 @@ const SettingRow: React.FC<{
   subtitle: string;
   children: React.ReactNode;
 }> = ({ title, subtitle, children }) => (
-  <div className="py-3 first:pt-0 flex items-center justify-between gap-4">
+  <div className="px-4 py-3 flex items-center justify-between gap-4">
     <div className="min-w-0">
-      <div className="text-[12.5px] font-medium">{title}</div>
-      <div className="text-[11.5px] text-[var(--text-tertiary)]">
-        {subtitle}
+      <div className="text-[13px] font-medium text-[var(--text-primary)]">
+        {title}
       </div>
+      <div className="dg-label mt-0.5">{subtitle}</div>
     </div>
     <div className="shrink-0">{children}</div>
   </div>
@@ -968,7 +900,7 @@ const StatusText: React.FC<{ status: AccountStatus | null }> = ({ status }) => {
   }
   if (status.connected) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11.5px] text-emerald-600 dark:text-emerald-400 shrink-0">
+      <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--ok)] shrink-0">
         <CheckCircle2 className="w-3.5 h-3.5" />
         已连接
       </span>
@@ -976,14 +908,14 @@ const StatusText: React.FC<{ status: AccountStatus | null }> = ({ status }) => {
   }
   if (status.error) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11.5px] text-red-600 dark:text-red-400 shrink-0">
+      <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--danger)] shrink-0">
         <XCircle className="w-3.5 h-3.5" />
         异常
       </span>
     );
   }
   return (
-    <span className="text-[11.5px] text-amber-600 dark:text-amber-400 shrink-0">
+    <span className="text-[11.5px] text-[var(--text-tertiary)] shrink-0">
       待校验
     </span>
   );

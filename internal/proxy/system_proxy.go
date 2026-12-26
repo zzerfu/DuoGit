@@ -79,6 +79,66 @@ func ParseScutilProxyOutput(raw string) (SystemProxySettings, bool) {
 	return out, true
 }
 
+// ParseWindowsProxySettings parses Windows Internet Settings registry values
+// (`ProxyServer` and `ProxyOverride`) into normalized proxy URLs and NoProxy list.
+func ParseWindowsProxySettings(proxyServer, proxyOverride string) (SystemProxySettings, bool) {
+	raw := strings.TrimSpace(proxyServer)
+	if raw == "" {
+		return SystemProxySettings{}, false
+	}
+
+	var out SystemProxySettings
+	if strings.Contains(raw, "=") {
+		for _, entry := range strings.Split(raw, ";") {
+			entry = strings.TrimSpace(entry)
+			if entry == "" {
+				continue
+			}
+			key, val, ok := strings.Cut(entry, "=")
+			if !ok {
+				continue
+			}
+			k := strings.ToLower(strings.TrimSpace(key))
+			v := strings.TrimSpace(val)
+			if v == "" {
+				continue
+			}
+			switch k {
+			case "http":
+				out.HTTPProxy = formatProxyEndpoint("http", v, "")
+			case "https":
+				out.HTTPSProxy = formatProxyEndpoint("http", v, "")
+			case "socks", "socks5":
+				out.SOCKSProxy = formatProxyEndpoint("socks5", v, "")
+			}
+		}
+	} else {
+		low := strings.ToLower(raw)
+		if strings.HasPrefix(low, "socks") {
+			out.SOCKSProxy = formatProxyEndpoint("socks5", raw, "")
+		} else {
+			addr := formatProxyEndpoint("http", raw, "")
+			out.HTTPProxy = addr
+			out.HTTPSProxy = addr
+		}
+	}
+
+	if !out.Active() {
+		return SystemProxySettings{}, false
+	}
+
+	var exceptions []string
+	for _, entry := range strings.Split(proxyOverride, ";") {
+		e := strings.TrimSpace(entry)
+		if e == "" || strings.EqualFold(e, "<local>") {
+			continue
+		}
+		exceptions = append(exceptions, e)
+	}
+	out.NoProxy = normalizeNoProxyList(exceptions)
+	return out, true
+}
+
 func formatProxyEndpoint(defaultScheme, host, port string) string {
 	host = strings.TrimSpace(host)
 	port = strings.TrimSpace(port)
