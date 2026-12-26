@@ -14,13 +14,13 @@ import (
 	xproxy "golang.org/x/net/proxy"
 )
 
-// NewGitHubHTTPClient constructs an isolated *http.Client for GitHub API calls
-// honoring the configured HTTP, SOCKS5, system, or direct proxy mode.
-func NewGitHubHTTPClient(cfg domain.ProxyConfig, timeout time.Duration) (*http.Client, error) {
+// NewHTTPClient constructs an isolated *http.Client honoring the configured
+// direct, system, HTTP, or SOCKS5 proxy mode.
+func NewHTTPClient(cfg domain.ProxyConfig, timeout time.Duration) (*http.Client, error) {
 	transport := newBaseTransport()
 
 	switch cfg.Mode {
-	case "", domain.ProxySystem:
+	case domain.ProxySystem:
 		if hasProxyEnv(os.Environ()) {
 			transport.Proxy = http.ProxyFromEnvironment
 		} else if sys, ok := systemProxyResolver(); ok {
@@ -30,7 +30,7 @@ func NewGitHubHTTPClient(cfg domain.ProxyConfig, timeout time.Duration) (*http.C
 		} else {
 			transport.Proxy = http.ProxyFromEnvironment
 		}
-	case domain.ProxyNone:
+	case "", domain.ProxyNone:
 		transport.Proxy = nil
 	case domain.ProxyHTTP:
 		u, err := parseProxyURL(cfg.Address, "http", "https")
@@ -109,15 +109,28 @@ func NewGitHubHTTPClient(cfg domain.ProxyConfig, timeout time.Duration) (*http.C
 	}, nil
 }
 
-// NewGiteeHTTPClient constructs an isolated *http.Client for Gitee API calls.
-// Proxy is explicitly set to nil so Gitee traffic never inherits environment proxies.
-func NewGiteeHTTPClient(timeout time.Duration) *http.Client {
-	transport := newBaseTransport()
-	transport.Proxy = nil
-	return &http.Client{
-		Transport: transport,
-		Timeout:   timeout,
+// NewGitHubHTTPClient constructs an isolated *http.Client for GitHub API calls
+// (empty mode defaults to ProxySystem).
+func NewGitHubHTTPClient(cfg domain.ProxyConfig, timeout time.Duration) (*http.Client, error) {
+	if cfg.Mode == "" {
+		cfg.Mode = domain.ProxySystem
 	}
+	return NewHTTPClient(cfg, timeout)
+}
+
+// NewGiteeHTTPClientWithProxy constructs an isolated *http.Client for Gitee API calls
+// honoring Gitee's own proxy configuration (empty mode defaults to ProxyNone / direct).
+func NewGiteeHTTPClientWithProxy(cfg domain.ProxyConfig, timeout time.Duration) (*http.Client, error) {
+	if cfg.Mode == "" {
+		cfg.Mode = domain.ProxyNone
+	}
+	return NewHTTPClient(cfg, timeout)
+}
+
+// NewGiteeHTTPClient constructs a direct (Proxy: nil) *http.Client for Gitee API calls.
+func NewGiteeHTTPClient(timeout time.Duration) *http.Client {
+	client, _ := NewGiteeHTTPClientWithProxy(domain.ProxyConfig{Mode: domain.ProxyNone}, timeout)
+	return client
 }
 
 // CloneClientForDownload clones an *http.Client reusing its Transport, removes the

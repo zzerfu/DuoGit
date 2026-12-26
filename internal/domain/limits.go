@@ -7,6 +7,9 @@ const (
 	MaxGitBlobBytes         int64 = 50 * 1024 * 1024
 	MaxReleaseAssetBytes    int64 = 100 * 1024 * 1024
 	MaxRepoAssetsTotalBytes int64 = 1024 * 1024 * 1024
+	// DefaultSplitVolumeBytes (95MB decimal) stays safely under Gitee's 100MB limit
+	// regardless of decimal vs binary MB enforcement and multipart framing overhead.
+	DefaultSplitVolumeBytes int64 = 95 * 1000 * 1000
 )
 
 // EvaluatePreflight computes risk flags and user-facing warnings for Git blobs

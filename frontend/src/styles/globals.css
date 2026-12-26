@@ -2,34 +2,40 @@
 
 :root {
   color-scheme: light dark;
-  --bg-canvas: #f5f5f7;
-  --bg-surface: #ffffff;
-  --bg-sidebar: rgba(242, 242, 247, 0.78);
-  --bg-hover: rgba(0, 0, 0, 0.045);
-  --bg-active: rgba(0, 122, 255, 0.12);
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.14);
-  --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
+  --bg-sidebar: rgba(238, 238, 242, 0.78);
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f6f6f8;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.038);
+  --bg-active: rgba(0, 102, 220, 0.11);
+  --bg-selected: rgba(0, 102, 220, 0.065);
+  --border-hairline: rgba(0, 0, 0, 0.075);
+  --border-control: rgba(0, 0, 0, 0.13);
+  --text-primary: #1c1c1e;
+  --text-secondary: #636366;
   --text-tertiary: #8e8e93;
-  --accent: #007aff;
-  --accent-hover: #0066d6;
+  --accent: #0066dc;
+  --accent-hover: #0055ba;
+  --shadow-sheet: 0 22px 54px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-canvas: #161618;
-    --bg-surface: #1e1e20;
-    --bg-sidebar: rgba(28, 28, 30, 0.78);
-    --bg-hover: rgba(255, 255, 255, 0.06);
-    --bg-active: rgba(10, 132, 255, 0.2);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --text-primary: #f5f5f7;
-    --text-secondary: #a1a1a6;
-    --text-tertiary: #6e6e73;
+    --bg-sidebar: rgba(30, 30, 33, 0.8);
+    --bg-canvas: #18181a;
+    --bg-subtle: #202023;
+    --bg-elevated: #222226;
+    --bg-hover: rgba(255, 255, 255, 0.048);
+    --bg-active: rgba(10, 132, 255, 0.18);
+    --bg-selected: rgba(10, 132, 255, 0.11);
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-control: rgba(255, 255, 255, 0.14);
+    --text-primary: #f2f2f7;
+    --text-secondary: #98989f;
+    --text-tertiary: #68686f;
     --accent: #0a84ff;
-    --accent-hover: #3399ff;
+    --accent-hover: #2d96ff;
+    --shadow-sheet: 0 26px 68px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -42,6 +48,10 @@ body,
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
   font-size: 13px;
   line-height: 1.45;
 }
@@ -56,18 +66,69 @@ body,
   -webkit-app-region: no-drag;
 }
 
-/* Subtle macOS-style scrollbars */
+/* Native macOS-like focus ring */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-modal-in {
+  animation: modalFadeIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 140ms ease-out;
+}
+
+/* Restrained macOS scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(142, 142, 147, 0.35);
+  background: rgba(142, 142, 147, 0.3);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 142, 147, 0.55);
+  background: rgba(142, 142, 147, 0.52);
 }

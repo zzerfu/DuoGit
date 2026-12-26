@@ -24,9 +24,10 @@ type FetchOptions struct {
 	OnLog     LogFunc
 }
 
-// PushOptions configures pushing a local bare mirror to Gitee with proxies strictly stripped.
+// PushOptions configures pushing a local bare mirror to Gitee using Gitee's own isolated proxy settings.
 type PushOptions struct {
 	TargetURL string
+	ProxyCfg  domain.ProxyConfig
 	AuthHost  string
 	Username  string
 	Token     string
@@ -166,8 +167,11 @@ func (p *BarePool) PushMirror(ctx context.Context, bareDir string, opts PushOpti
 		return nil
 	}
 
-	// Strictly bypass all proxies for Gitee Git traffic.
-	env, directArgs := proxy.BuildGiteeGitEnv(os.Environ())
+	// Apply Gitee's own isolated proxy config (defaults to ProxyNone / direct).
+	env, proxyArgs, err := proxy.BuildGiteeGitEnvWithProxy(os.Environ(), opts.ProxyCfg)
+	if err != nil {
+		return err
+	}
 	var secrets []string
 	if isHTTPURL(opts.TargetURL) {
 		env, secrets = BuildHTTPSAuthEnv(env, opts.AuthHost, opts.Username, opts.Token)
@@ -175,7 +179,7 @@ func (p *BarePool) PushMirror(ctx context.Context, bareDir string, opts PushOpti
 		env, _ = BuildHTTPSAuthEnv(env, "", "", "")
 	}
 
-	args := append([]string{}, directArgs...)
+	args := append([]string{}, proxyArgs...)
 	args = append(args, "--git-dir", bareDir, "push", "--mirror", "--progress", opts.TargetURL)
 	res, runErr := p.Runner.Run(ctx, RunOptions{
 		Env:     env,

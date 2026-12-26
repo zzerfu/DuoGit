@@ -95,6 +95,7 @@ func (s *RepoService) ListRepos() (RepoListResultDTO, error) {
 	}
 
 	parent := s.baseContext()
+	comp.ApplyExcludedRepos(cfg.ExcludedRepos)
 	pairs, err := comp.FetchBilateralRepos(parent, cfg.RepoMappings, lastSynced)
 	if err != nil {
 		return RepoListResultDTO{}, err
@@ -194,6 +195,52 @@ func (s *RepoService) DeleteRepoMapping(githubFullName string) (RepoListResultDT
 		return RepoListResultDTO{}, err
 	}
 	return s.ListRepos()
+}
+
+// SetRepoExcluded toggles whether a repository is excluded from synchronization
+// and immediately updates the cached pair without refetching remote APIs.
+func (s *RepoService) SetRepoExcluded(repoKey string, excluded bool) (domain.RepoPair, error) {
+	key := strings.TrimSpace(repoKey)
+	if key == "" {
+		return domain.RepoPair{}, fmt.Errorf("repoKey 不能为空")
+	}
+
+	cfg, err := s.rt.loadConfig()
+	if err != nil {
+		return domain.RepoPair{}, err
+	}
+
+	if excluded {
+		cfg.ExcludedRepos = domain.NormalizeExcludedRepos(append(cfg.ExcludedRepos, key))
+	} else {
+		_, slug, hasSlash := strings.Cut(key, "/")
+		next := make([]string, 0, len(cfg.ExcludedRepos))
+		for _, item := range cfg.ExcludedRepos {
+			if strings.EqualFold(item, key) {
+				continue
+			}
+			if hasSlash && !strings.Contains(item, "/") && strings.EqualFold(item, slug) {
+				continue
+			}
+			next = append(next, item)
+		}
+		cfg.ExcludedRepos = domain.NormalizeExcludedRepos(next)
+	}
+
+	if err := s.rt.config.Save(cfg); err != nil {
+		return domain.RepoPair{}, err
+	}
+
+	comp, err := s.rt.ensureComparator()
+	if err != nil {
+		return domain.RepoPair{}, err
+	}
+	comp.ApplyExcludedRepos(cfg.ExcludedRepos)
+	pair, ok := comp.GetPair(key)
+	if !ok {
+		return domain.RepoPair{}, domain.ErrNotFound
+	}
+	return pair, nil
 }
 
 func (s *RepoService) baseContext() context.Context {

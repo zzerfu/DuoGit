@@ -5,8 +5,10 @@ export {
     AccountStatus,
     AppConfig,
     AssetDiffItem,
+    BilateralReleases,
     GitTransport,
     LogEvent,
+    OversizedAssetPolicy,
     OversizedBlob,
     Platform,
     PreflightReport,
@@ -20,10 +22,15 @@ export {
     Repo,
     RepoMapping,
     RepoPair,
+    RepoReadme,
+    RepoVisibilityMode,
     SyncOptions,
     SyncStatus,
     SyncTask,
     TaskProgressEvent,
     TaskState,
-    TaskType
+    TaskType,
+    UpdateReadmeRequest,
+    UpdateReleaseRequest,
+    UpdateRepoInfoRequest
 } from "./models.js";

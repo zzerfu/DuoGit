@@ -54,6 +54,7 @@ type RepoPair struct {
 	GitHub       *Repo            `json:"github,omitempty"`
 	Gitee        *Repo            `json:"gitee,omitempty"`
 	Mapping      *RepoMapping     `json:"mapping,omitempty"`
+	Excluded     bool             `json:"excluded"`
 	Status       SyncStatus       `json:"status"`
 	Statuses     []SyncStatus     `json:"statuses"`
 	DetailLoaded bool             `json:"detailLoaded"`

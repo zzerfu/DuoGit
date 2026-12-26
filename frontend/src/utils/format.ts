@@ -1,47 +1,52 @@
-import { SyncStatus, ProxyMode } from "../../bindings/duogit/internal/domain/models";
+import {
+  ProxyMode,
+  RepoVisibilityMode,
+  SyncStatus,
+} from "../../bindings/duogit/internal/domain/models";
 
 export interface StatusMeta {
   key: SyncStatus;
   label: string;
-  badgeClass: string;
+  shortLabel: string;
   dotClass: string;
+  textClass: string;
 }
 
 export const STATUS_META: Record<string, StatusMeta> = {
   [SyncStatus.StatusGitHubOnly]: {
     key: SyncStatus.StatusGitHubOnly,
     label: "仅在 GitHub",
-    badgeClass:
-      "bg-slate-500/10 text-slate-700 border-slate-500/20 dark:bg-slate-400/15 dark:text-slate-200 dark:border-slate-400/25",
-    dotClass: "bg-slate-500 dark:bg-slate-400",
+    shortLabel: "仅 GitHub",
+    dotClass: "bg-zinc-400 dark:bg-zinc-500",
+    textClass: "text-[var(--text-secondary)]",
   },
   [SyncStatus.StatusCodeBehind]: {
     key: SyncStatus.StatusCodeBehind,
     label: "代码落后",
-    badgeClass:
-      "bg-blue-500/10 text-blue-700 border-blue-500/20 dark:bg-blue-400/15 dark:text-blue-300 dark:border-blue-400/25",
-    dotClass: "bg-blue-500 dark:bg-blue-400",
+    shortLabel: "代码落后",
+    dotClass: "bg-sky-500 dark:bg-sky-400",
+    textClass: "text-[var(--text-primary)]",
   },
   [SyncStatus.StatusMissingRelease]: {
     key: SyncStatus.StatusMissingRelease,
     label: "缺少 Release",
-    badgeClass:
-      "bg-indigo-500/10 text-indigo-700 border-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:border-indigo-400/25",
-    dotClass: "bg-indigo-500 dark:bg-indigo-400",
+    shortLabel: "缺 Release",
+    dotClass: "bg-violet-500 dark:bg-violet-400",
+    textClass: "text-[var(--text-primary)]",
   },
   [SyncStatus.StatusRiskExceeded]: {
     key: SyncStatus.StatusRiskExceeded,
-    label: "存在超限风险",
-    badgeClass:
-      "bg-amber-500/12 text-amber-800 border-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/30",
+    label: "体积预警",
+    shortLabel: "体积预警",
     dotClass: "bg-amber-500 dark:bg-amber-400",
+    textClass: "text-amber-700 dark:text-amber-300",
   },
   [SyncStatus.StatusSynced]: {
     key: SyncStatus.StatusSynced,
-    label: "已完全同步",
-    badgeClass:
-      "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/25",
+    label: "已同步",
+    shortLabel: "已同步",
     dotClass: "bg-emerald-500 dark:bg-emerald-400",
+    textClass: "text-[var(--text-secondary)]",
   },
 };
 
@@ -99,7 +104,19 @@ export function proxyModeLabel(mode?: ProxyMode): string {
       return "直连";
     case ProxyMode.ProxySystem:
     default:
-      return "跟随系统";
+      return "系统代理";
+  }
+}
+
+export function repoVisibilityLabel(mode?: RepoVisibilityMode): string {
+  switch (mode) {
+    case RepoVisibilityMode.RepoVisibilityPublic:
+      return "公开";
+    case RepoVisibilityMode.RepoVisibilityFollowSource:
+      return "跟随另一仓库";
+    case RepoVisibilityMode.RepoVisibilityPrivate:
+    default:
+      return "私有";
   }
 }
 
@@ -107,7 +124,11 @@ export function extractErrorMessage(err: unknown): string {
   if (!err) return "操作失败";
   if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;
-  if (typeof err === "object" && "message" in err && typeof (err as { message: unknown }).message === "string") {
+  if (
+    typeof err === "object" &&
+    "message" in err &&
+    typeof (err as { message: unknown }).message === "string"
+  ) {
     return (err as { message: string }).message;
   }
   return String(err);

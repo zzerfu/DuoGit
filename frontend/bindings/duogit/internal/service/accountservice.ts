@@ -47,6 +47,12 @@ export function SaveGitHubToken(token: string): $CancellablePromise<domain$0.Acc
     });
 }
 
+export function SaveGiteeProxyConfig(proxyCfg: domain$0.ProxyConfig): $CancellablePromise<domain$0.ProxyConfig> {
+    return $Call.ByID(1305413848, proxyCfg).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
 export function SaveGiteeToken(token: string): $CancellablePromise<domain$0.AccountStatus> {
     return $Call.ByID(4075243783, token).then(($result: any) => {
         return $$createType2($result);

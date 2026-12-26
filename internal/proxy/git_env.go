@@ -16,11 +16,11 @@ var proxyEnvKeys = []string{
 	"all_proxy",
 }
 
-// BuildGitHubGitEnv builds isolated environment variables and git -c arguments
-// for fetching/cloning from GitHub using the configured proxy mode.
-func BuildGitHubGitEnv(baseEnv []string, cfg domain.ProxyConfig) (env []string, extraArgs []string, err error) {
+// BuildGitEnv builds isolated environment variables and git -c arguments
+// for a remote Git operation using the given proxy configuration.
+func BuildGitEnv(baseEnv []string, cfg domain.ProxyConfig) (env []string, extraArgs []string, err error) {
 	switch cfg.Mode {
-	case "", domain.ProxySystem:
+	case domain.ProxySystem:
 		if hasProxyEnv(baseEnv) {
 			return append([]string(nil), baseEnv...), nil, nil
 		}
@@ -28,7 +28,7 @@ func BuildGitHubGitEnv(baseEnv []string, cfg domain.ProxyConfig) (env []string, 
 			return buildGitEnvFromSystemProxy(baseEnv, sys), buildGitArgsFromSystemProxy(sys), nil
 		}
 		return append([]string(nil), baseEnv...), nil, nil
-	case domain.ProxyNone:
+	case "", domain.ProxyNone:
 		return stripEnvKeys(baseEnv, proxyEnvKeys), []string{"-c", "http.proxy=", "-c", "https.proxy="}, nil
 	case domain.ProxyHTTP:
 		u, parseErr := parseProxyURL(cfg.Address, "http", "https")
@@ -67,10 +67,29 @@ func BuildGitHubGitEnv(baseEnv []string, cfg domain.ProxyConfig) (env []string, 
 	}
 }
 
+// BuildGitHubGitEnv builds isolated environment variables and git -c arguments
+// for fetching/cloning from GitHub (empty mode defaults to ProxySystem).
+func BuildGitHubGitEnv(baseEnv []string, cfg domain.ProxyConfig) (env []string, extraArgs []string, err error) {
+	if cfg.Mode == "" {
+		cfg.Mode = domain.ProxySystem
+	}
+	return BuildGitEnv(baseEnv, cfg)
+}
+
+// BuildGiteeGitEnvWithProxy builds isolated environment variables and git -c arguments
+// for pushing to Gitee (empty mode defaults to ProxyNone / direct).
+func BuildGiteeGitEnvWithProxy(baseEnv []string, cfg domain.ProxyConfig) (env []string, extraArgs []string, err error) {
+	if cfg.Mode == "" {
+		cfg.Mode = domain.ProxyNone
+	}
+	return BuildGitEnv(baseEnv, cfg)
+}
+
 // BuildGiteeGitEnv explicitly strips all proxy environment variables (upper and lower case)
-// and appends empty git proxy config flags so Gitee pushes always bypass proxies.
+// and appends empty git proxy config flags so Gitee pushes bypass proxies.
 func BuildGiteeGitEnv(baseEnv []string) (env []string, extraArgs []string) {
-	return stripEnvKeys(baseEnv, proxyEnvKeys), []string{"-c", "http.proxy=", "-c", "https.proxy="}
+	env, args, _ := BuildGiteeGitEnvWithProxy(baseEnv, domain.ProxyConfig{Mode: domain.ProxyNone})
+	return env, args
 }
 
 func stripEnvKeys(base []string, keys []string) []string {

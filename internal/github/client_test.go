@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -368,5 +370,84 @@ func TestDownloadAssetToFile_ChunkRetryZeroByteAndCancel(t *testing.T) {
 		Threads:      4,
 	}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+}
+
+func TestManageRepoReadmeAndReleaseCRUD(t *testing.T) {
+	var (
+		gotPatchName string
+		gotReadmePut map[string]any
+		deletedRepo  bool
+		deletedRel   bool
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPatch && r.URL.Path == "/repos/alice/demo":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotPatchName, _ = body["name"].(string)
+			_, _ = w.Write([]byte(`{"id":1,"name":"demo-new","full_name":"alice/demo-new","description":"New About","homepage":"https://duogit.dev","private":false,"owner":{"login":"alice"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/repos/alice/demo/readme":
+			encoded := base64.StdEncoding.EncodeToString([]byte("# Hello DuoGit\n"))
+			_, _ = fmt.Fprintf(w, `{"path":"README.md","sha":"sha-v1","encoding":"base64","content":%q}`, encoded)
+		case r.Method == http.MethodPut && r.URL.Path == "/repos/alice/demo/contents/README.md":
+			_ = json.NewDecoder(r.Body).Decode(&gotReadmePut)
+			_, _ = w.Write([]byte(`{"content":{"path":"README.md","sha":"sha-v2"}}`))
+		case r.Method == http.MethodPatch && r.URL.Path == "/repos/alice/demo/releases/42":
+			_, _ = w.Write([]byte(`{"id":42,"tag_name":"v1.0.0","name":"Release 1.0","body":"Updated notes","prerelease":true}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/repos/alice/demo/releases/42":
+			deletedRel = true
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodDelete && r.URL.Path == "/repos/alice/demo":
+			deletedRepo = true
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL, "ghp_tok", srv.Client())
+	updatedRepo, err := c.UpdateRepo(context.Background(), "alice", "demo", domain.UpdateRepoInfoRequest{
+		Name:        "demo-new",
+		Description: "New About",
+		Homepage:    "https://duogit.dev",
+		Private:     false,
+	})
+	if err != nil || gotPatchName != "demo-new" || updatedRepo.FullName != "alice/demo-new" {
+		t.Fatalf("UpdateRepo failed: repo=%+v err=%v", updatedRepo, err)
+	}
+
+	rm, err := c.GetReadme(context.Background(), "alice", "demo")
+	if err != nil || !rm.Exists || rm.Content != "# Hello DuoGit\n" || rm.SHA != "sha-v1" {
+		t.Fatalf("GetReadme failed: %+v err=%v", rm, err)
+	}
+
+	savedRM, err := c.UpdateReadme(context.Background(), "alice", "demo", domain.UpdateReadmeRequest{
+		Path:    "README.md",
+		SHA:     "sha-v1",
+		Content: "# Updated\n",
+		Message: "docs: update",
+	})
+	if err != nil || savedRM.SHA != "sha-v2" || gotReadmePut["sha"] != "sha-v1" {
+		t.Fatalf("UpdateReadme failed: %+v put=%+v err=%v", savedRM, gotReadmePut, err)
+	}
+
+	rel, err := c.UpdateRelease(context.Background(), "alice", "demo", 42, domain.UpdateReleaseRequest{
+		TagName:    "v1.0.0",
+		Name:       "Release 1.0",
+		Body:       "Updated notes",
+		Prerelease: true,
+	})
+	if err != nil || rel.Body != "Updated notes" || !rel.Prerelease {
+		t.Fatalf("UpdateRelease failed: %+v err=%v", rel, err)
+	}
+
+	if err := c.DeleteRelease(context.Background(), "alice", "demo", 42); err != nil || !deletedRel {
+		t.Fatalf("DeleteRelease failed: deleted=%v err=%v", deletedRel, err)
+	}
+	if err := c.DeleteRepo(context.Background(), "alice", "demo"); err != nil || !deletedRepo {
+		t.Fatalf("DeleteRepo failed: deleted=%v err=%v", deletedRepo, err)
 	}
 }

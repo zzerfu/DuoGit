@@ -31,9 +31,10 @@ type Comparator struct {
 	gitee GiteeReadClient
 	sink  EventSink
 
-	mu    sync.RWMutex
-	pairs map[string]domain.RepoPair
-	order []string
+	mu       sync.RWMutex
+	pairs    map[string]domain.RepoPair
+	order    []string
+	excluded []string
 }
 
 // NewComparator constructs a Comparator with the given API clients and EventSink.
@@ -88,11 +89,16 @@ func (c *Comparator) FetchBilateralRepos(
 		return nil, err
 	}
 
+	c.mu.RLock()
+	excluded := append([]string(nil), c.excluded...)
+	c.mu.RUnlock()
+
 	paired := domain.PairRepos(ghRepos, giteeRepos, mappings)
 	for i := range paired {
 		if ts, ok := lastSynced[paired[i].Key]; ok {
 			paired[i].LastSyncedAt = ts
 		}
+		paired[i].Excluded = domain.IsRepoExcluded(paired[i].Key, excluded)
 		domain.ComputeRepoStatus(&paired[i])
 	}
 
@@ -236,11 +242,42 @@ func (c *Comparator) RefreshRepoDetail(ctx context.Context, key string) (*domain
 	domain.ComputeRepoStatus(&pair)
 
 	c.mu.Lock()
+	pair.Excluded = domain.IsRepoExcluded(key, c.excluded)
 	c.pairs[key] = clonePair(pair)
 	c.mu.Unlock()
 
 	c.sink.Emit(EventRepoUpdated, clonePair(pair))
 	return &pair, nil
+}
+
+// ApplyExcludedRepos updates the excluded repository list on the comparator,
+// recomputes Excluded flags across cached pairs, and emits EventRepoUpdated for changed pairs.
+func (c *Comparator) ApplyExcludedRepos(excluded []string) []domain.RepoPair {
+	norm := domain.NormalizeExcludedRepos(excluded)
+
+	c.mu.Lock()
+	c.excluded = norm
+	var changed []domain.RepoPair
+	out := make([]domain.RepoPair, 0, len(c.order))
+	for _, key := range c.order {
+		p, ok := c.pairs[key]
+		if !ok {
+			continue
+		}
+		nextExcluded := domain.IsRepoExcluded(p.Key, norm)
+		if p.Excluded != nextExcluded {
+			p.Excluded = nextExcluded
+			c.pairs[key] = clonePair(p)
+			changed = append(changed, clonePair(p))
+		}
+		out = append(out, clonePair(p))
+	}
+	c.mu.Unlock()
+
+	for _, p := range changed {
+		c.sink.Emit(EventRepoUpdated, p)
+	}
+	return out
 }
 
 // CachedPairs returns a deep-enough copy of the currently cached repo pairs in display order.

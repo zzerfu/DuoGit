@@ -6,7 +6,7 @@ DuoGit is a local-only macOS desktop application (Go 1.26+ / Wails v3 + React / 
 
 - `main.go`: Wails v3 application bootstrap, asset embedding (`frontend/dist`), dependency wiring, and macOS window configuration only.
 - `internal/domain/`: Pure domain types, status/diff calculation, sorting, and pre-flight validation rules. **Zero** network, filesystem, `os/exec`, or Wails imports.
-- `internal/proxy/`: Isolated HTTP client/transport builders (GitHub proxy via `golang.org/x/net/proxy`; Gitee strictly `Proxy: nil`) and Git environment/argument builders.
+- `internal/proxy/`: Isolated HTTP client/transport builders (independent proxy configs for GitHub and Gitee supporting direct, system, HTTP, and SOCKS5 via `golang.org/x/net/proxy`) and Git environment/argument builders.
 - `internal/store/`: Credentials via `github.com/zalando/go-keyring` (macOS Keychain) and non-secret JSON configuration/cache metadata under `os.UserConfigDir()/DuoGit` and `os.UserCacheDir()/DuoGit`. **Never** persist tokens or secrets to plain text files.
 - `internal/github/` & `internal/gitee/`: Platform REST API clients using injected `*http.Client` instances. No cross-imports between `github` and `gitee`.
 - `internal/gitexec/`: System `git` CLI wrapper built exclusively on `os/exec.CommandContext` (no `go-git`, no `libgit2`). Manages the Bare repository cache pool, line-by-line streaming output, secret redaction, and process-group termination.
@@ -30,8 +30,8 @@ Core packages under `internal/` must remain completely runnable and testable wit
 ## 3. Network Isolation, Security & Concurrency
 
 - **Strict Dual Network Stack**:
-  - GitHub API client uses configured HTTP/SOCKS5 proxy or system proxy; GitHub Git commands inject explicit proxy env/`-c http.proxy=...`.
-  - Gitee API client MUST explicitly set `http.Transport{Proxy: nil}` (never rely on zero-value defaults or `http.ProxyFromEnvironment`); Gitee Git commands MUST strip `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` (upper & lower case) and pass `-c http.proxy= -c https.proxy=`.
+  - GitHub and Gitee each use completely independent, isolated `*http.Client`/`*http.Transport` instances and Git environment/argument builders (`GitHubProxy` defaults to `ProxySystem`; `GiteeProxy` defaults to `ProxyNone` / direct).
+  - Both platforms support `ProxyNone` (explicit `http.Transport{Proxy: nil}` + stripped proxy env vars + `-c http.proxy= -c https.proxy=`), `ProxySystem` (env vars + macOS `scutil --proxy`), `ProxyHTTP`, and `ProxySOCKS5` independently without cross-contamination.
 - **Credential Hygiene**:
   - Never embed PATs/Tokens in `.git/config` remote URLs, plain JSON files, error messages, or UI logs.
   - Inject HTTPS Git credentials ephemerally via env-backed config/askpass and redact all active tokens from stdout/stderr before emitting log events.

@@ -382,6 +382,130 @@ func TestReleaseSyncer_ParallelRangeDownloadEndToEnd(t *testing.T) {
 	}
 }
 
+func TestReleaseSyncer_SplitOversizedAndResumePartialVolumes(t *testing.T) {
+	cacheDir := t.TempDir()
+	payload := deterministicRandomBytes(150 * 1024)
+
+	const (
+		maxAsset   = 100 * 1024
+		splitVol   = 60 * 1024
+		maxRepoTot = 1024 * 1024
+	)
+
+	gh := &mockGHReleaseClient{
+		releases: []domain.Release{
+			{
+				ID: 1, TagName: "v1.0.0", PublishedAt: "2026-12-01T00:00:00Z",
+				Assets: []domain.ReleaseAsset{
+					{ID: 77, Name: "app.dmg", Size: int64(len(payload))},
+				},
+			},
+		},
+		payloads: map[int64][]byte{
+			77: payload,
+		},
+	}
+
+	// Run 1: Split-volume mode uploads app.dmg.zip.001..NNN (each <= 60 KiB) that reassemble to exact payload.
+	gt1 := &mockGTReleaseClient{nextID: 100}
+	rs1 := NewReleaseSyncer(gh, gt1, cacheDir, nil, nil).WithThrottle(0, 0)
+	res1, err := rs1.SyncRepoReleases(context.Background(), ReleaseSyncParams{
+		TaskID:            "t-split-1",
+		Pair:              testPair(),
+		Options:           domain.SyncOptions{SyncReleases: true, OversizedPolicy: domain.OversizedPolicySplit},
+		MaxAssetBytes:     maxAsset,
+		SplitVolumeBytes:  splitVol,
+		MaxRepoTotalBytes: maxRepoTot,
+	})
+	if err != nil {
+		t.Fatalf("split sync run 1 failed: %v", err)
+	}
+	if res1.CreatedReleases != 1 || res1.UploadedAssets < 3 || len(res1.SkippedAssets) != 0 {
+		t.Fatalf("unexpected run 1 result: %+v", res1)
+	}
+
+	var combined1 bytes.Buffer
+	for i, name := range gt1.uploaded {
+		part := gt1.uploadedBytes[name]
+		if int64(len(part)) > splitVol {
+			t.Fatalf("uploaded volume %s exceeded splitVol: %d > %d", name, len(part), splitVol)
+		}
+		if i == 0 && name != "app.dmg.zip.001" {
+			t.Fatalf("expected first volume app.dmg.zip.001, got %s", name)
+		}
+		combined1.Write(part)
+	}
+	extracted1 := unzipSingleEntry(t, combined1.Bytes(), "app.dmg")
+	if !bytes.Equal(extracted1, payload) {
+		t.Fatalf("run 1 reassembled archive mismatch")
+	}
+
+	entries, _ := os.ReadDir(filepath.Join(cacheDir, "tmp-assets"))
+	if len(entries) != 0 {
+		t.Fatalf("expected tmp-assets clean after split sync, left: %d", len(entries))
+	}
+
+	// Run 2: Resume when app.dmg.zip.001 is already uploaded with matching size -> only upload remaining volumes.
+	part1Bytes := gt1.uploadedBytes["app.dmg.zip.001"]
+	gt2 := &mockGTReleaseClient{
+		releases: []domain.Release{{ID: 888, TagName: "v1.0.0"}},
+		attachFiles: map[int64][]domain.ReleaseAsset{
+			888: {{ID: 1, Name: "app.dmg.zip.001", Size: int64(len(part1Bytes))}},
+		},
+	}
+	rs2 := NewReleaseSyncer(gh, gt2, cacheDir, nil, nil).WithThrottle(0, 0)
+	res2, err := rs2.SyncRepoReleases(context.Background(), ReleaseSyncParams{
+		TaskID:            "t-split-resume",
+		Pair:              testPair(),
+		Options:           domain.SyncOptions{SyncReleases: true, OversizedPolicy: domain.OversizedPolicySplit},
+		MaxAssetBytes:     maxAsset,
+		SplitVolumeBytes:  splitVol,
+		MaxRepoTotalBytes: maxRepoTot,
+	})
+	if err != nil {
+		t.Fatalf("split resume run 2 failed: %v", err)
+	}
+	if res2.CreatedReleases != 0 {
+		t.Fatalf("expected existing release reused, got created=%d", res2.CreatedReleases)
+	}
+	if res2.UploadedAssets != len(gt1.uploaded)-1 {
+		t.Fatalf("expected %d remaining volumes uploaded, got %d (%v)", len(gt1.uploaded)-1, res2.UploadedAssets, gt2.uploaded)
+	}
+	for _, name := range gt2.uploaded {
+		if name == "app.dmg.zip.001" {
+			t.Fatalf("expected app.dmg.zip.001 to be skipped on resume")
+		}
+	}
+
+	var combined2 bytes.Buffer
+	combined2.Write(part1Bytes)
+	for _, name := range gt2.uploaded {
+		combined2.Write(gt2.uploadedBytes[name])
+	}
+	extracted2 := unzipSingleEntry(t, combined2.Bytes(), "app.dmg")
+	if !bytes.Equal(extracted2, payload) {
+		t.Fatalf("resumed reassembled archive mismatch")
+	}
+
+	// Run 3: Explicit OversizedPolicySkip skips the 150 KiB asset without uploading anything.
+	gt3 := &mockGTReleaseClient{nextID: 300}
+	rs3 := NewReleaseSyncer(gh, gt3, cacheDir, nil, nil).WithThrottle(0, 0)
+	res3, err := rs3.SyncRepoReleases(context.Background(), ReleaseSyncParams{
+		TaskID:            "t-skip-policy",
+		Pair:              testPair(),
+		Options:           domain.SyncOptions{SyncReleases: true, OversizedPolicy: domain.OversizedPolicySkip},
+		MaxAssetBytes:     maxAsset,
+		SplitVolumeBytes:  splitVol,
+		MaxRepoTotalBytes: maxRepoTot,
+	})
+	if err != nil {
+		t.Fatalf("skip policy run 3 failed: %v", err)
+	}
+	if res3.CreatedReleases != 1 || res3.UploadedAssets != 0 || len(res3.SkippedAssets) != 1 {
+		t.Fatalf("unexpected run 3 skip result: %+v", res3)
+	}
+}
+
 func itoaInt(n int) string {
 	if n == 0 {
 		return "0"

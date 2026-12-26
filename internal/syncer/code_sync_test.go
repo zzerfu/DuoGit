@@ -366,3 +366,51 @@ func TestCodeSyncer_RecoversExistingGiteeRepoOn422(t *testing.T) {
 		t.Fatalf("expected recovered Gitee repo attached, got %+v", updated.Gitee)
 	}
 }
+
+func TestCodeSyncer_NewRepoVisibilityModes(t *testing.T) {
+	cases := []struct {
+		name          string
+		mode          domain.RepoVisibilityMode
+		sourcePrivate bool
+		wantPrivate   bool
+	}{
+		{name: "private_on_public_source", mode: domain.RepoVisibilityPrivate, sourcePrivate: false, wantPrivate: true},
+		{name: "public_on_private_source", mode: domain.RepoVisibilityPublic, sourcePrivate: true, wantPrivate: false},
+		{name: "follow_source_public", mode: domain.RepoVisibilityFollowSource, sourcePrivate: false, wantPrivate: false},
+		{name: "follow_source_private", mode: domain.RepoVisibilityFollowSource, sourcePrivate: true, wantPrivate: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			writer := &mockGiteeWriter{}
+			engine := &mockGitEngine{}
+			cs := NewCodeSyncer(writer, engine, &mockStateRecorder{}, nil, nil)
+
+			_, err := cs.SyncRepoCode(context.Background(), CodeSyncParams{
+				TaskID: "t-" + tc.name,
+				Pair: domain.RepoPair{
+					Key: "alice/demo",
+					GitHub: &domain.Repo{
+						Owner:    "alice",
+						Name:     "demo",
+						Path:     "demo",
+						FullName: "alice/demo",
+						Private:  tc.sourcePrivate,
+						CloneURL: "https://github.com/alice/demo.git",
+					},
+				},
+				Options: domain.SyncOptions{
+					SyncCode:          true,
+					NewRepoVisibility: tc.mode,
+				},
+				Transport: domain.TransportHTTPS,
+			})
+			if err != nil {
+				t.Fatalf("SyncRepoCode failed: %v", err)
+			}
+			if writer.lastCreate.Private != tc.wantPrivate {
+				t.Fatalf("mode=%s sourcePrivate=%v: got Private=%v, want %v", tc.mode, tc.sourcePrivate, writer.lastCreate.Private, tc.wantPrivate)
+			}
+		})
+	}
+}

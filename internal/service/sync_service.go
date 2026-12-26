@@ -57,7 +57,8 @@ func (s *SyncService) ensureScheduler() *syncer.Scheduler {
 
 // SyncRepo enqueues a sync task for a single repository.
 // taskType must be one of "full", "code", or "release".
-func (s *SyncService) SyncRepo(repoKey string, taskType string, skipOversizedAssets bool) (domain.SyncTask, error) {
+// oversizedPolicy may be "split", "skip", "block", or "" (use configured default).
+func (s *SyncService) SyncRepo(repoKey string, taskType string, oversizedPolicy string) (domain.SyncTask, error) {
 	key := strings.TrimSpace(repoKey)
 	if key == "" {
 		return domain.SyncTask{}, fmt.Errorf("repoKey 不能为空")
@@ -78,6 +79,12 @@ func (s *SyncService) SyncRepo(repoKey string, taskType string, skipOversizedAss
 	if err != nil {
 		return domain.SyncTask{}, err
 	}
+	if domain.IsRepoExcluded(key, cfg.ExcludedRepos) {
+		return domain.SyncTask{}, domain.NewAppError("repo_excluded",
+			fmt.Sprintf("仓库 %s 已被排除，无法同步", key),
+			"如需同步该仓库，请前往「偏好设置 → 同步 → 排除仓库」中移除。",
+			0, domain.ErrValidationFailed)
+	}
 	gtTok, err := s.rt.creds.GetToken(domain.PlatformGitee)
 	if err != nil {
 		return domain.SyncTask{}, err
@@ -90,11 +97,15 @@ func (s *SyncService) SyncRepo(repoKey string, taskType string, skipOversizedAss
 	}
 
 	tt := normalizeTaskType(taskType)
+	visMode := domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
+	policy := normalizeOversizedPolicyInput(oversizedPolicy, cfg.OversizedAssetPolicy)
 	opts := domain.SyncOptions{
 		SyncCode:            tt == domain.TaskTypeCode || tt == domain.TaskTypeFull,
 		SyncReleases:        tt == domain.TaskTypeRelease || tt == domain.TaskTypeFull,
-		SkipOversizedAssets: skipOversizedAssets,
-		CreatePrivateRepo:   cfg.CreatePrivateRepo,
+		OversizedPolicy:     policy,
+		SkipOversizedAssets: policy == domain.OversizedPolicySkip,
+		NewRepoVisibility:   visMode,
+		CreatePrivateRepo:   visMode == domain.RepoVisibilityPrivate,
 	}
 
 	sched := s.ensureScheduler()
@@ -105,7 +116,7 @@ func (s *SyncService) SyncRepo(repoKey string, taskType string, skipOversizedAss
 }
 
 // SyncBatch enqueues sync tasks for multiple repositories.
-func (s *SyncService) SyncBatch(repoKeys []string, taskType string, skipOversizedAssets bool) ([]domain.SyncTask, error) {
+func (s *SyncService) SyncBatch(repoKeys []string, taskType string, oversizedPolicy string) ([]domain.SyncTask, error) {
 	seen := make(map[string]struct{}, len(repoKeys))
 	created := make([]domain.SyncTask, 0, len(repoKeys))
 	var firstErr error
@@ -118,7 +129,7 @@ func (s *SyncService) SyncBatch(repoKeys []string, taskType string, skipOversize
 			continue
 		}
 		seen[key] = struct{}{}
-		task, err := s.SyncRepo(key, taskType, skipOversizedAssets)
+		task, err := s.SyncRepo(key, taskType, oversizedPolicy)
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
@@ -139,7 +150,7 @@ func (s *SyncService) SyncCodeRepo(repoKey string) (domain.SyncTask, error) {
 	if err != nil {
 		return domain.SyncTask{}, err
 	}
-	return s.SyncRepo(repoKey, string(domain.TaskTypeCode), cfg.SkipOversizedAssets)
+	return s.SyncRepo(repoKey, string(domain.TaskTypeCode), string(cfg.OversizedAssetPolicy))
 }
 
 // SyncCodeBatch enqueues code-only mirror tasks for multiple repositories.
@@ -148,7 +159,7 @@ func (s *SyncService) SyncCodeBatch(repoKeys []string) ([]domain.SyncTask, error
 	if err != nil {
 		return nil, err
 	}
-	return s.SyncBatch(repoKeys, string(domain.TaskTypeCode), cfg.SkipOversizedAssets)
+	return s.SyncBatch(repoKeys, string(domain.TaskTypeCode), string(cfg.OversizedAssetPolicy))
 }
 
 // CancelTask immediately cancels a pending or running task (killing child git processes).
@@ -211,6 +222,12 @@ func (s *SyncService) executeTask(ctx context.Context, task domain.SyncTask, hoo
 	if err != nil {
 		return syncer.TaskOutcome{}, err
 	}
+	if domain.IsRepoExcluded(task.RepoKey, cfg.ExcludedRepos) {
+		return syncer.TaskOutcome{}, domain.NewAppError("repo_excluded",
+			fmt.Sprintf("仓库 %s 已被排除，无法同步", task.RepoKey),
+			"如需同步该仓库，请前往「偏好设置 → 同步 → 排除仓库」中移除。",
+			0, domain.ErrValidationFailed)
+	}
 	ghClient, ghConfigured, err := s.rt.buildGitHubClient()
 	if err != nil {
 		return syncer.TaskOutcome{}, err
@@ -260,6 +277,7 @@ func (s *SyncService) executeTask(ctx context.Context, task domain.SyncTask, hoo
 			Options:       task.Options,
 			Transport:     cfg.GitTransport,
 			GitHubProxy:   cfg.GitHubProxy,
+			GiteeProxy:    cfg.GiteeProxy,
 			GitHubToken:   ghToken,
 			GiteeUsername: giteeUser,
 			GiteeToken:    gtToken,
@@ -338,6 +356,19 @@ func (s *SyncService) executeTask(ctx context.Context, task domain.SyncTask, hoo
 		s.rt.emitLog(task.ID, task.RepoKey, "warn", "syncer", fmt.Sprintf("同步已完成，但刷新仓库详情失败: %v", refreshErr))
 	}
 	return outcome, nil
+}
+
+func normalizeOversizedPolicyInput(raw string, fallback domain.OversizedAssetPolicy) domain.OversizedAssetPolicy {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case string(domain.OversizedPolicySkip):
+		return domain.OversizedPolicySkip
+	case string(domain.OversizedPolicySplit):
+		return domain.OversizedPolicySplit
+	case string(domain.OversizedPolicyBlock):
+		return domain.OversizedPolicyBlock
+	default:
+		return domain.NormalizeOversizedAssetPolicy(fallback)
+	}
 }
 
 func normalizeTaskType(raw string) domain.TaskType {

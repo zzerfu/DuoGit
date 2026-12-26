@@ -308,3 +308,50 @@ func TestBuildGitHubGitEnv_SystemProxyUsesPlatformResolver(t *testing.T) {
 		t.Errorf("expected explicit baseEnv proxy to be preserved untouched, got env=%v args=%v", env2, args2)
 	}
 }
+
+func TestGiteeProxy_IndependentHTTPAndDirectFallback(t *testing.T) {
+	var sawProxy bool
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sawProxy = true
+		_, _ = w.Write([]byte("gitee-via-proxy"))
+	}))
+	defer proxySrv.Close()
+
+	// Configured HTTP proxy routes Gitee traffic through Gitee's own proxy.
+	client, err := NewGiteeHTTPClientWithProxy(domain.ProxyConfig{
+		Mode:    domain.ProxyHTTP,
+		Address: proxySrv.URL,
+	}, 5*time.Second)
+	if err != nil {
+		t.Fatalf("NewGiteeHTTPClientWithProxy error: %v", err)
+	}
+	resp, err := client.Get("http://example.invalid/gitee-api")
+	if err != nil {
+		t.Fatalf("gitee proxy request failed: %v", err)
+	}
+	_ = resp.Body.Close()
+	if !sawProxy {
+		t.Fatalf("expected Gitee request to route through configured Gitee HTTP proxy")
+	}
+
+	// Empty mode defaults to ProxyNone (direct), stripping env proxy in Git env.
+	gtEnv, gtArgs, err := BuildGiteeGitEnvWithProxy([]string{"HTTPS_PROXY=http://127.0.0.1:1"}, domain.ProxyConfig{})
+	if err != nil {
+		t.Fatalf("BuildGiteeGitEnvWithProxy direct error: %v", err)
+	}
+	if strings.Contains(strings.Join(gtEnv, "\n"), "127.0.0.1:1") || len(gtArgs) != 4 || gtArgs[1] != "http.proxy=" {
+		t.Fatalf("expected empty Gitee proxy mode to default to direct, got env=%v args=%v", gtEnv, gtArgs)
+	}
+
+	// Configured HTTP proxy injects Gitee Git proxy env and args.
+	gtEnv2, gtArgs2, err := BuildGiteeGitEnvWithProxy([]string{"PATH=/usr/bin"}, domain.ProxyConfig{
+		Mode:    domain.ProxyHTTP,
+		Address: "http://127.0.0.1:7890",
+	})
+	if err != nil {
+		t.Fatalf("BuildGiteeGitEnvWithProxy http error: %v", err)
+	}
+	if !strings.Contains(strings.Join(gtEnv2, "\n"), "HTTPS_PROXY=http://127.0.0.1:7890") || len(gtArgs2) != 4 || gtArgs2[1] != "http.proxy=http://127.0.0.1:7890" {
+		t.Fatalf("expected Gitee HTTP proxy in git env/args, got env=%v args=%v", gtEnv2, gtArgs2)
+	}
+}

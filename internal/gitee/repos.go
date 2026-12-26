@@ -62,6 +62,7 @@ type CreateRepoRequest struct {
 // Note: Gitee PATCH /repos/{owner}/{repo} expects name to be included.
 type UpdateRepoRequest struct {
 	Name        string `json:"name"`
+	Path        string `json:"path,omitempty"`
 	Description string `json:"description"`
 	Homepage    string `json:"homepage,omitempty"`
 	Private     bool   `json:"private"`
@@ -92,7 +93,7 @@ func (c *Client) GetUser(ctx context.Context) (domain.AccountStatus, error) {
 	status.Username = u.Login
 	status.Name = u.Name
 	status.AvatarURL = u.AvatarURL
-	status.ScopeNote = "Gitee 强制直连（已禁用代理环境变量）；请确保令牌包含 projects 权限"
+	status.ScopeNote = "请确保令牌包含 projects 与 user_info 权限"
 	return status, nil
 }
 

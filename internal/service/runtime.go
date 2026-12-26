@@ -108,8 +108,14 @@ func (r *Runtime) buildGiteeClient() (*gitee.Client, bool, error) {
 	if token == "" {
 		return nil, false, nil
 	}
-	// Strictly direct connection (Proxy: nil) for Gitee.
-	httpClient := proxy.NewGiteeHTTPClient(r.timeout)
+	cfg, err := r.config.Load()
+	if err != nil {
+		return nil, true, err
+	}
+	httpClient, err := proxy.NewGiteeHTTPClientWithProxy(cfg.GiteeProxy, r.timeout)
+	if err != nil {
+		return nil, true, err
+	}
 	return gitee.NewClient(r.gtBase, token, httpClient), true, nil
 }
 

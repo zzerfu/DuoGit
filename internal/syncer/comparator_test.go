@@ -220,4 +220,14 @@ func TestComparator_RefreshRepoDetail_PrefersGitHubDefaultBranchAndClearsEmpty(t
 	if updated.CodeBehind || updated.Status != domain.StatusSynced {
 		t.Fatalf("expected CodeBehind=false and StatusSynced, got behind=%v status=%s", updated.CodeBehind, updated.Status)
 	}
+
+	// Applying excluded repos toggles Excluded flag and emits EventRepoUpdated.
+	afterExclude := comp.ApplyExcludedRepos([]string{"zzerfu/BarTuck"})
+	if len(afterExclude) != 1 || !afterExclude[0].Excluded {
+		t.Fatalf("expected BarTuck marked excluded, got %+v", afterExclude)
+	}
+	afterRestore := comp.ApplyExcludedRepos(nil)
+	if len(afterRestore) != 1 || afterRestore[0].Excluded {
+		t.Fatalf("expected BarTuck exclusion cleared, got %+v", afterRestore)
+	}
 }

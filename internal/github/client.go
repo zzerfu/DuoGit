@@ -1,6 +1,7 @@
 package github
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -58,10 +59,32 @@ func (c *Client) newRequest(ctx context.Context, method, rawURL string, accept s
 }
 
 func (c *Client) doJSON(ctx context.Context, method, rawURL string, out any) (http.Header, error) {
-	req, err := c.newRequest(ctx, method, rawURL, "application/vnd.github+json")
+	return c.doJSONWithBody(ctx, method, rawURL, nil, out)
+}
+
+func (c *Client) doJSONWithBody(ctx context.Context, method, rawURL string, payload any, out any) (http.Header, error) {
+	var body io.Reader
+	if payload != nil {
+		buf, err := json.Marshal(payload)
+		if err != nil {
+			return nil, fmt.Errorf("marshal github request: %w", err)
+		}
+		body = bytes.NewReader(buf)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, rawURL, body)
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	req.Header.Set("User-Agent", "DuoGit/1.0")
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json;charset=UTF-8")
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("github request failed: %w", err)
@@ -71,7 +94,7 @@ func (c *Client) doJSON(ctx context.Context, method, rawURL string, out any) (ht
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return resp.Header, mapHTTPError(resp)
 	}
-	if out != nil {
+	if out != nil && resp.StatusCode != http.StatusNoContent {
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
 			return resp.Header, fmt.Errorf("decode github response: %w", err)
 		}

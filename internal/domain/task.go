@@ -23,10 +23,12 @@ const (
 
 // SyncOptions controls how a sync task behaves.
 type SyncOptions struct {
-	SyncCode            bool `json:"syncCode"`
-	SyncReleases        bool `json:"syncReleases"`
-	SkipOversizedAssets bool `json:"skipOversizedAssets"`
-	CreatePrivateRepo   bool `json:"createPrivateRepo"`
+	SyncCode            bool                 `json:"syncCode"`
+	SyncReleases        bool                 `json:"syncReleases"`
+	OversizedPolicy     OversizedAssetPolicy `json:"oversizedPolicy"`
+	SkipOversizedAssets bool                 `json:"skipOversizedAssets"`
+	NewRepoVisibility   RepoVisibilityMode   `json:"newRepoVisibility"`
+	CreatePrivateRepo   bool                 `json:"createPrivateRepo"`
 }
 
 // SyncTask tracks progress and outcome for a single repository sync job.

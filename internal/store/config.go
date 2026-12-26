@@ -81,6 +81,8 @@ func (s *ConfigStore) Load() (domain.AppConfig, error) {
 	}
 
 	cfg := defaults
+	cfg.NewRepoVisibility = ""
+	cfg.OversizedAssetPolicy = ""
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return defaults, fmt.Errorf("parse config %s: %w", s.path, err)
 	}
@@ -90,13 +92,37 @@ func (s *ConfigStore) Load() (domain.AppConfig, error) {
 	if cfg.GitHubProxy.Mode == "" {
 		cfg.GitHubProxy.Mode = domain.ProxySystem
 	}
+	if cfg.GiteeProxy.Mode == "" {
+		cfg.GiteeProxy.Mode = domain.ProxyNone
+	}
 	if cfg.GitTransport == "" {
 		cfg.GitTransport = domain.TransportHTTPS
 	}
+	if cfg.NewRepoVisibility == "" {
+		if cfg.CreatePrivateRepo {
+			cfg.NewRepoVisibility = domain.RepoVisibilityPrivate
+		} else {
+			cfg.NewRepoVisibility = domain.RepoVisibilityPublic
+		}
+	} else {
+		cfg.NewRepoVisibility = domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
+	}
+	cfg.CreatePrivateRepo = cfg.NewRepoVisibility == domain.RepoVisibilityPrivate
+	if cfg.OversizedAssetPolicy == "" {
+		if cfg.SkipOversizedAssets {
+			cfg.OversizedAssetPolicy = domain.OversizedPolicySkip
+		} else {
+			cfg.OversizedAssetPolicy = domain.OversizedPolicySplit
+		}
+	} else {
+		cfg.OversizedAssetPolicy = domain.NormalizeOversizedAssetPolicy(cfg.OversizedAssetPolicy)
+	}
+	cfg.SkipOversizedAssets = cfg.OversizedAssetPolicy == domain.OversizedPolicySkip
 	cfg.DownloadThreads = domain.NormalizeDownloadThreads(cfg.DownloadThreads)
 	if cfg.RepoMappings == nil {
 		cfg.RepoMappings = []domain.RepoMapping{}
 	}
+	cfg.ExcludedRepos = domain.NormalizeExcludedRepos(cfg.ExcludedRepos)
 	return cfg, nil
 }
 
@@ -108,10 +134,21 @@ func (s *ConfigStore) Save(cfg domain.AppConfig) error {
 	if cfg.CacheDir == "" {
 		cfg.CacheDir = s.defaultCacheDir
 	}
+	if cfg.GitHubProxy.Mode == "" {
+		cfg.GitHubProxy.Mode = domain.ProxySystem
+	}
+	if cfg.GiteeProxy.Mode == "" {
+		cfg.GiteeProxy.Mode = domain.ProxyNone
+	}
+	cfg.NewRepoVisibility = domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
+	cfg.CreatePrivateRepo = cfg.NewRepoVisibility == domain.RepoVisibilityPrivate
+	cfg.OversizedAssetPolicy = domain.NormalizeOversizedAssetPolicy(cfg.OversizedAssetPolicy)
+	cfg.SkipOversizedAssets = cfg.OversizedAssetPolicy == domain.OversizedPolicySkip
 	cfg.DownloadThreads = domain.NormalizeDownloadThreads(cfg.DownloadThreads)
 	if cfg.RepoMappings == nil {
 		cfg.RepoMappings = []domain.RepoMapping{}
 	}
+	cfg.ExcludedRepos = domain.NormalizeExcludedRepos(cfg.ExcludedRepos)
 	return writeJSONAtomic(s.path, cfg)
 }
 

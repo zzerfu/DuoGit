@@ -1,6 +1,7 @@
 package store
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -42,6 +43,62 @@ func TestConfigStore_RoundTripAndDefaults(t *testing.T) {
 	}
 	if len(loaded.RepoMappings) != 1 || loaded.RepoMappings[0].GiteePath != "a-mirror" {
 		t.Fatalf("unexpected mappings: %+v", loaded.RepoMappings)
+	}
+
+	// Verify follow_source visibility mode & excluded repos round-trip cleanly.
+	loaded.NewRepoVisibility = domain.RepoVisibilityFollowSource
+	loaded.ExcludedRepos = []string{" alice/skip-me ", "ALICE/SKIP-ME", "legacy-tool"}
+	if err := cs.Save(loaded); err != nil {
+		t.Fatalf("Save follow_source error: %v", err)
+	}
+	reloaded, err := cs.Load()
+	if err != nil {
+		t.Fatalf("Reload error: %v", err)
+	}
+	if reloaded.NewRepoVisibility != domain.RepoVisibilityFollowSource {
+		t.Fatalf("expected follow_source, got %q", reloaded.NewRepoVisibility)
+	}
+	if len(reloaded.ExcludedRepos) != 2 || reloaded.ExcludedRepos[0] != "alice/skip-me" || reloaded.ExcludedRepos[1] != "legacy-tool" {
+		t.Fatalf("unexpected excluded repos round-trip: %v", reloaded.ExcludedRepos)
+	}
+
+	// Verify OversizedAssetPolicy defaults to split and round-trips skip <-> split cleanly.
+	if reloaded.OversizedAssetPolicy != domain.OversizedPolicySplit || reloaded.SkipOversizedAssets {
+		t.Fatalf("expected default split policy, got policy=%q skip=%v", reloaded.OversizedAssetPolicy, reloaded.SkipOversizedAssets)
+	}
+	reloaded.OversizedAssetPolicy = domain.OversizedPolicySkip
+	if err := cs.Save(reloaded); err != nil {
+		t.Fatalf("Save skip policy error: %v", err)
+	}
+	afterSkip, err := cs.Load()
+	if err != nil {
+		t.Fatalf("Load skip policy error: %v", err)
+	}
+	if afterSkip.OversizedAssetPolicy != domain.OversizedPolicySkip || !afterSkip.SkipOversizedAssets {
+		t.Fatalf("expected skip policy synced, got policy=%q skip=%v", afterSkip.OversizedAssetPolicy, afterSkip.SkipOversizedAssets)
+	}
+
+	// Verify legacy config JSON without oversizedAssetPolicy migrates skipOversizedAssets accurately.
+	if err := os.WriteFile(cs.Path(), []byte(`{"skipOversizedAssets": true}`), 0o600); err != nil {
+		t.Fatalf("write legacy config: %v", err)
+	}
+	migratedSkip, err := cs.Load()
+	if err != nil {
+		t.Fatalf("load migrated skip config: %v", err)
+	}
+	if migratedSkip.OversizedAssetPolicy != domain.OversizedPolicySkip || !migratedSkip.SkipOversizedAssets {
+		t.Fatalf("expected legacy skipOversizedAssets=true -> skip, got %+v", migratedSkip)
+	}
+
+	if err := os.WriteFile(cs.Path(), []byte(`{"skipOversizedAssets": false}`), 0o600); err != nil {
+		t.Fatalf("write legacy config false: %v", err)
+	}
+	migratedSplit, err := cs.Load()
+	if err != nil {
+		t.Fatalf("load migrated split config: %v", err)
+	}
+	if migratedSplit.OversizedAssetPolicy != domain.OversizedPolicySplit || migratedSplit.SkipOversizedAssets {
+		t.Fatalf("expected legacy skipOversizedAssets=false -> split, got %+v", migratedSplit)
 	}
 }
 

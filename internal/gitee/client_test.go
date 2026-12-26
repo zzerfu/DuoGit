@@ -3,8 +3,10 @@ package gitee
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -228,5 +230,67 @@ func TestNormalizeRepo_FallbackWhenCloneURLOmittedAndGetRepoAnd422Parsing(t *tes
 	_, err = c.UpdateRepo(context.Background(), "zzerfu", "dup", UpdateRepoRequest{Name: "dup"})
 	if !errors.Is(err, domain.ErrValidationFailed) || !strings.Contains(err.Error(), "已存在同地址仓库") {
 		t.Fatalf("expected parsed 422 ErrValidationFailed, got %v", err)
+	}
+}
+
+func TestGiteeManageReadmeReleaseAndDeleteRepo(t *testing.T) {
+	var (
+		readmeMethods []string
+		deletedRel    bool
+		deletedRepo   bool
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/repos/alice/demo/readme":
+			enc := base64.StdEncoding.EncodeToString([]byte("# Gitee README"))
+			_, _ = fmt.Fprintf(w, `{"path":"README.md","sha":"gt-sha-1","encoding":"base64","content":%q}`, enc)
+		case (r.Method == http.MethodPut || r.Method == http.MethodPost) && r.URL.Path == "/repos/alice/demo/contents/README.md":
+			readmeMethods = append(readmeMethods, r.Method)
+			_, _ = w.Write([]byte(`{"content":{"path":"README.md","sha":"gt-sha-2"}}`))
+		case r.Method == http.MethodPatch && r.URL.Path == "/repos/alice/demo/releases/99":
+			_, _ = w.Write([]byte(`{"id":99,"tag_name":"v1.0.0","name":"v1.0.0","body":"Gitee updated","prerelease":false}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/repos/alice/demo/releases/99":
+			deletedRel = true
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodDelete && r.URL.Path == "/repos/alice/demo":
+			deletedRepo = true
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL, "gt_tok", srv.Client())
+	rm, err := c.GetReadme(context.Background(), "alice", "demo")
+	if err != nil || !rm.Exists || rm.Content != "# Gitee README" {
+		t.Fatalf("GetReadme failed: %+v err=%v", rm, err)
+	}
+	// Update existing README uses PUT; creating new uses POST.
+	if _, err := c.UpdateReadme(context.Background(), "alice", "demo", domain.UpdateReadmeRequest{
+		Path: "README.md", SHA: "gt-sha-1", Content: "v2",
+	}); err != nil {
+		t.Fatalf("UpdateReadme PUT failed: %v", err)
+	}
+	if _, err := c.UpdateReadme(context.Background(), "alice", "demo", domain.UpdateReadmeRequest{
+		Path: "README.md", SHA: "", Content: "new",
+	}); err != nil {
+		t.Fatalf("UpdateReadme POST failed: %v", err)
+	}
+	if len(readmeMethods) != 2 || readmeMethods[0] != http.MethodPut || readmeMethods[1] != http.MethodPost {
+		t.Fatalf("expected PUT then POST, got %v", readmeMethods)
+	}
+
+	rel, err := c.UpdateRelease(context.Background(), "alice", "demo", 99, domain.UpdateReleaseRequest{
+		TagName: "v1.0.0", Name: "v1.0.0", Body: "Gitee updated",
+	})
+	if err != nil || rel.Body != "Gitee updated" {
+		t.Fatalf("UpdateRelease failed: %+v err=%v", rel, err)
+	}
+	if err := c.DeleteRelease(context.Background(), "alice", "demo", 99); err != nil || !deletedRel {
+		t.Fatalf("DeleteRelease failed: %v", err)
+	}
+	if err := c.DeleteRepo(context.Background(), "alice", "demo"); err != nil || !deletedRepo {
+		t.Fatalf("DeleteRepo failed: %v", err)
 	}
 }

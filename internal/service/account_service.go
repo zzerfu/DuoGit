@@ -17,6 +17,7 @@ type AccountOverviewDTO struct {
 	GitHub      domain.AccountStatus `json:"github"`
 	Gitee       domain.AccountStatus `json:"gitee"`
 	GitHubProxy domain.ProxyConfig   `json:"githubProxy"`
+	GiteeProxy  domain.ProxyConfig   `json:"giteeProxy"`
 }
 
 // AccountService exposes Keychain token management, connectivity checks,
@@ -63,6 +64,7 @@ func (s *AccountService) GetAccountOverview() (AccountOverviewDTO, error) {
 		GitHub:      gh,
 		Gitee:       gt,
 		GitHubProxy: cfg.GitHubProxy,
+		GiteeProxy:  cfg.GiteeProxy,
 	}, nil
 }
 
@@ -191,12 +193,31 @@ func (s *AccountService) SaveProxyConfig(proxyCfg domain.ProxyConfig) (domain.Pr
 	return proxyCfg, nil
 }
 
+func (s *AccountService) SaveGiteeProxyConfig(proxyCfg domain.ProxyConfig) (domain.ProxyConfig, error) {
+	if _, err := proxy.NewGiteeHTTPClientWithProxy(proxyCfg, 10*time.Second); err != nil {
+		return domain.ProxyConfig{}, err
+	}
+	cfg, err := s.rt.loadConfig()
+	if err != nil {
+		return domain.ProxyConfig{}, err
+	}
+	cfg.GiteeProxy = proxyCfg
+	if err := s.rt.saveConfig(cfg); err != nil {
+		return domain.ProxyConfig{}, err
+	}
+	s.rt.setAccountStatus(domain.AccountStatus{Platform: domain.PlatformGitee})
+	return proxyCfg, nil
+}
+
 func (s *AccountService) GetAppConfig() (domain.AppConfig, error) {
 	return s.rt.loadConfig()
 }
 
 func (s *AccountService) SaveAppConfig(next domain.AppConfig) (domain.AppConfig, error) {
 	if _, err := proxy.NewGitHubHTTPClient(next.GitHubProxy, 10*time.Second); err != nil {
+		return domain.AppConfig{}, err
+	}
+	if _, err := proxy.NewGiteeHTTPClientWithProxy(next.GiteeProxy, 10*time.Second); err != nil {
 		return domain.AppConfig{}, err
 	}
 	// Preserve existing mappings if caller omitted them unintentionally.
@@ -207,9 +228,17 @@ func (s *AccountService) SaveAppConfig(next domain.AppConfig) (domain.AppConfig,
 	if next.RepoMappings == nil {
 		next.RepoMappings = current.RepoMappings
 	}
+	if next.ExcludedRepos == nil {
+		next.ExcludedRepos = current.ExcludedRepos
+	}
+	next.ExcludedRepos = domain.NormalizeExcludedRepos(next.ExcludedRepos)
 	if next.GitTransport == "" {
 		next.GitTransport = domain.TransportHTTPS
 	}
+	next.NewRepoVisibility = domain.NormalizeRepoVisibility(next.NewRepoVisibility)
+	next.CreatePrivateRepo = next.NewRepoVisibility == domain.RepoVisibilityPrivate
+	next.OversizedAssetPolicy = domain.NormalizeOversizedAssetPolicy(next.OversizedAssetPolicy)
+	next.SkipOversizedAssets = next.OversizedAssetPolicy == domain.OversizedPolicySkip
 	next.DownloadThreads = domain.NormalizeDownloadThreads(next.DownloadThreads)
 	if err := s.rt.saveConfig(next); err != nil {
 		return domain.AppConfig{}, err

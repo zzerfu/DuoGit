@@ -17,6 +17,7 @@ export class AccountOverviewDTO {
     "github": domain$0.AccountStatus;
     "gitee": domain$0.AccountStatus;
     "githubProxy": domain$0.ProxyConfig;
+    "giteeProxy": domain$0.ProxyConfig;
 
     /** Creates a new AccountOverviewDTO instance. */
     constructor($$source: Partial<AccountOverviewDTO> = {}) {
@@ -29,6 +30,9 @@ export class AccountOverviewDTO {
         if (!("githubProxy" in $$source)) {
             this["githubProxy"] = (new domain$0.ProxyConfig());
         }
+        if (!("giteeProxy" in $$source)) {
+            this["giteeProxy"] = (new domain$0.ProxyConfig());
+        }
 
         Object.assign(this, $$source);
     }
@@ -40,6 +44,7 @@ export class AccountOverviewDTO {
         const $$createField0_0 = $$createType0;
         const $$createField1_0 = $$createType0;
         const $$createField2_0 = $$createType1;
+        const $$createField3_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("github" in $$parsedSource) {
             $$parsedSource["github"] = $$createField0_0($$parsedSource["github"]);
@@ -49,6 +54,9 @@ export class AccountOverviewDTO {
         }
         if ("githubProxy" in $$parsedSource) {
             $$parsedSource["githubProxy"] = $$createField2_0($$parsedSource["githubProxy"]);
+        }
+        if ("giteeProxy" in $$parsedSource) {
+            $$parsedSource["giteeProxy"] = $$createField3_0($$parsedSource["giteeProxy"]);
         }
         return new AccountOverviewDTO($$parsedSource as Partial<AccountOverviewDTO>);
     }

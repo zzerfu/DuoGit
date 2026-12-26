@@ -55,17 +55,24 @@ export class AccountStatus {
  */
 export class AppConfig {
     "githubProxy": ProxyConfig;
+    "giteeProxy": ProxyConfig;
     "gitTransport": GitTransport;
     "cacheDir": string;
+    "newRepoVisibility": RepoVisibilityMode;
     "createPrivateRepo": boolean;
+    "oversizedAssetPolicy": OversizedAssetPolicy;
     "skipOversizedAssets": boolean;
     "downloadThreads": number;
     "repoMappings": RepoMapping[];
+    "excludedRepos": string[];
 
     /** Creates a new AppConfig instance. */
     constructor($$source: Partial<AppConfig> = {}) {
         if (!("githubProxy" in $$source)) {
             this["githubProxy"] = (new ProxyConfig());
+        }
+        if (!("giteeProxy" in $$source)) {
+            this["giteeProxy"] = (new ProxyConfig());
         }
         if (!("gitTransport" in $$source)) {
             this["gitTransport"] = GitTransport.$zero;
@@ -73,8 +80,14 @@ export class AppConfig {
         if (!("cacheDir" in $$source)) {
             this["cacheDir"] = "";
         }
+        if (!("newRepoVisibility" in $$source)) {
+            this["newRepoVisibility"] = RepoVisibilityMode.$zero;
+        }
         if (!("createPrivateRepo" in $$source)) {
             this["createPrivateRepo"] = false;
+        }
+        if (!("oversizedAssetPolicy" in $$source)) {
+            this["oversizedAssetPolicy"] = OversizedAssetPolicy.$zero;
         }
         if (!("skipOversizedAssets" in $$source)) {
             this["skipOversizedAssets"] = false;
@@ -85,6 +98,9 @@ export class AppConfig {
         if (!("repoMappings" in $$source)) {
             this["repoMappings"] = [];
         }
+        if (!("excludedRepos" in $$source)) {
+            this["excludedRepos"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -94,13 +110,21 @@ export class AppConfig {
      */
     static createFrom($$source: any = {}): AppConfig {
         const $$createField0_0 = $$createType1;
-        const $$createField6_0 = $$createType3;
+        const $$createField1_0 = $$createType1;
+        const $$createField9_0 = $$createType3;
+        const $$createField10_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("githubProxy" in $$parsedSource) {
             $$parsedSource["githubProxy"] = $$createField0_0($$parsedSource["githubProxy"]);
         }
+        if ("giteeProxy" in $$parsedSource) {
+            $$parsedSource["giteeProxy"] = $$createField1_0($$parsedSource["giteeProxy"]);
+        }
         if ("repoMappings" in $$parsedSource) {
-            $$parsedSource["repoMappings"] = $$createField6_0($$parsedSource["repoMappings"]);
+            $$parsedSource["repoMappings"] = $$createField9_0($$parsedSource["repoMappings"]);
+        }
+        if ("excludedRepos" in $$parsedSource) {
+            $$parsedSource["excludedRepos"] = $$createField10_0($$parsedSource["excludedRepos"]);
         }
         return new AppConfig($$parsedSource as Partial<AppConfig>);
     }
@@ -143,6 +167,42 @@ export class AssetDiffItem {
             $$parsedSource["asset"] = $$createField0_0($$parsedSource["asset"]);
         }
         return new AssetDiffItem($$parsedSource as Partial<AssetDiffItem>);
+    }
+}
+
+/**
+ * BilateralReleases holds the full release lists for both platforms in the repository inspector.
+ */
+export class BilateralReleases {
+    "github": Release[];
+    "gitee": Release[];
+
+    /** Creates a new BilateralReleases instance. */
+    constructor($$source: Partial<BilateralReleases> = {}) {
+        if (!("github" in $$source)) {
+            this["github"] = [];
+        }
+        if (!("gitee" in $$source)) {
+            this["gitee"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BilateralReleases instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BilateralReleases {
+        const $$createField0_0 = $$createType6;
+        const $$createField1_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("github" in $$parsedSource) {
+            $$parsedSource["github"] = $$createField0_0($$parsedSource["github"]);
+        }
+        if ("gitee" in $$parsedSource) {
+            $$parsedSource["gitee"] = $$createField1_0($$parsedSource["gitee"]);
+        }
+        return new BilateralReleases($$parsedSource as Partial<BilateralReleases>);
     }
 }
 
@@ -202,6 +262,20 @@ export class LogEvent {
         return new LogEvent($$parsedSource as Partial<LogEvent>);
     }
 }
+
+/**
+ * OversizedAssetPolicy defines how Release assets exceeding Gitee's 100MB single-file limit are handled.
+ */
+export enum OversizedAssetPolicy {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    OversizedPolicySkip = "skip",
+    OversizedPolicySplit = "split",
+    OversizedPolicyBlock = "block",
+};
 
 /**
  * OversizedBlob represents a Git object exceeding MaxGitBlobBytes (50MB).
@@ -291,8 +365,8 @@ export class PreflightReport {
      * Creates a new PreflightReport instance from a string or object.
      */
     static createFrom($$source: any = {}): PreflightReport {
-        const $$createField3_0 = $$createType6;
-        const $$createField4_0 = $$createType7;
+        const $$createField3_0 = $$createType8;
+        const $$createField4_0 = $$createType9;
         const $$createField6_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("oversizedBlobs" in $$parsedSource) {
@@ -439,7 +513,7 @@ export class Release {
      * Creates a new Release instance from a string or object.
      */
     static createFrom($$source: any = {}): Release {
-        const $$createField9_0 = $$createType7;
+        const $$createField9_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("assets" in $$parsedSource) {
             $$parsedSource["assets"] = $$createField9_0($$parsedSource["assets"]);
@@ -532,7 +606,7 @@ export class ReleaseDiff {
      * Creates a new ReleaseDiff instance from a string or object.
      */
     static createFrom($$source: any = {}): ReleaseDiff {
-        const $$createField0_0 = $$createType9;
+        const $$createField0_0 = $$createType11;
         const $$createField4_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
@@ -581,8 +655,8 @@ export class ReleaseSyncItem {
      * Creates a new ReleaseSyncItem instance from a string or object.
      */
     static createFrom($$source: any = {}): ReleaseSyncItem {
-        const $$createField2_0 = $$createType10;
-        const $$createField4_0 = $$createType12;
+        const $$createField2_0 = $$createType5;
+        const $$createField4_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("githubRelease" in $$parsedSource) {
             $$parsedSource["githubRelease"] = $$createField2_0($$parsedSource["githubRelease"]);
@@ -734,6 +808,7 @@ export class RepoPair {
     "github"?: Repo | null;
     "gitee"?: Repo | null;
     "mapping"?: RepoMapping | null;
+    "excluded": boolean;
     "status": SyncStatus;
     "statuses": SyncStatus[];
     "detailLoaded": boolean;
@@ -746,6 +821,9 @@ export class RepoPair {
     constructor($$source: Partial<RepoPair> = {}) {
         if (!("key" in $$source)) {
             this["key"] = "";
+        }
+        if (!("excluded" in $$source)) {
+            this["excluded"] = false;
         }
         if (!("status" in $$source)) {
             this["status"] = SyncStatus.$zero;
@@ -767,12 +845,12 @@ export class RepoPair {
      * Creates a new RepoPair instance from a string or object.
      */
     static createFrom($$source: any = {}): RepoPair {
-        const $$createField1_0 = $$createType14;
-        const $$createField2_0 = $$createType14;
-        const $$createField3_0 = $$createType15;
-        const $$createField5_0 = $$createType16;
-        const $$createField8_0 = $$createType18;
-        const $$createField9_0 = $$createType20;
+        const $$createField1_0 = $$createType15;
+        const $$createField2_0 = $$createType15;
+        const $$createField3_0 = $$createType16;
+        const $$createField6_0 = $$createType17;
+        const $$createField9_0 = $$createType19;
+        const $$createField10_0 = $$createType21;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("github" in $$parsedSource) {
             $$parsedSource["github"] = $$createField1_0($$parsedSource["github"]);
@@ -784,17 +862,79 @@ export class RepoPair {
             $$parsedSource["mapping"] = $$createField3_0($$parsedSource["mapping"]);
         }
         if ("statuses" in $$parsedSource) {
-            $$parsedSource["statuses"] = $$createField5_0($$parsedSource["statuses"]);
+            $$parsedSource["statuses"] = $$createField6_0($$parsedSource["statuses"]);
         }
         if ("releaseDiff" in $$parsedSource) {
-            $$parsedSource["releaseDiff"] = $$createField8_0($$parsedSource["releaseDiff"]);
+            $$parsedSource["releaseDiff"] = $$createField9_0($$parsedSource["releaseDiff"]);
         }
         if ("preflight" in $$parsedSource) {
-            $$parsedSource["preflight"] = $$createField9_0($$parsedSource["preflight"]);
+            $$parsedSource["preflight"] = $$createField10_0($$parsedSource["preflight"]);
         }
         return new RepoPair($$parsedSource as Partial<RepoPair>);
     }
 }
+
+/**
+ * RepoReadme represents a decoded repository README file from GitHub or Gitee.
+ */
+export class RepoReadme {
+    "platform": Platform;
+    "owner": string;
+    "repo": string;
+    "path": string;
+    "sha": string;
+    "content": string;
+    "exists": boolean;
+
+    /** Creates a new RepoReadme instance. */
+    constructor($$source: Partial<RepoReadme> = {}) {
+        if (!("platform" in $$source)) {
+            this["platform"] = Platform.$zero;
+        }
+        if (!("owner" in $$source)) {
+            this["owner"] = "";
+        }
+        if (!("repo" in $$source)) {
+            this["repo"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("sha" in $$source)) {
+            this["sha"] = "";
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RepoReadme instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RepoReadme {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RepoReadme($$parsedSource as Partial<RepoReadme>);
+    }
+}
+
+/**
+ * RepoVisibilityMode controls visibility when automatically creating missing Gitee repositories.
+ */
+export enum RepoVisibilityMode {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    RepoVisibilityPrivate = "private",
+    RepoVisibilityPublic = "public",
+    RepoVisibilityFollowSource = "follow_source",
+};
 
 /**
  * SyncOptions controls how a sync task behaves.
@@ -802,7 +942,9 @@ export class RepoPair {
 export class SyncOptions {
     "syncCode": boolean;
     "syncReleases": boolean;
+    "oversizedPolicy": OversizedAssetPolicy;
     "skipOversizedAssets": boolean;
+    "newRepoVisibility": RepoVisibilityMode;
     "createPrivateRepo": boolean;
 
     /** Creates a new SyncOptions instance. */
@@ -813,8 +955,14 @@ export class SyncOptions {
         if (!("syncReleases" in $$source)) {
             this["syncReleases"] = false;
         }
+        if (!("oversizedPolicy" in $$source)) {
+            this["oversizedPolicy"] = OversizedAssetPolicy.$zero;
+        }
         if (!("skipOversizedAssets" in $$source)) {
             this["skipOversizedAssets"] = false;
+        }
+        if (!("newRepoVisibility" in $$source)) {
+            this["newRepoVisibility"] = RepoVisibilityMode.$zero;
         }
         if (!("createPrivateRepo" in $$source)) {
             this["createPrivateRepo"] = false;
@@ -917,7 +1065,7 @@ export class SyncTask {
      */
     static createFrom($$source: any = {}): SyncTask {
         const $$createField11_0 = $$createType0;
-        const $$createField12_0 = $$createType21;
+        const $$createField12_0 = $$createType22;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("skippedAssets" in $$parsedSource) {
             $$parsedSource["skippedAssets"] = $$createField11_0($$parsedSource["skippedAssets"]);
@@ -948,7 +1096,7 @@ export class TaskProgressEvent {
      * Creates a new TaskProgressEvent instance from a string or object.
      */
     static createFrom($$source: any = {}): TaskProgressEvent {
-        const $$createField0_0 = $$createType22;
+        const $$createField0_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("task" in $$parsedSource) {
             $$parsedSource["task"] = $$createField0_0($$parsedSource["task"]);
@@ -988,27 +1136,138 @@ export enum TaskType {
     TaskTypeFull = "full",
 };
 
+/**
+ * UpdateReadmeRequest creates or updates a repository README file.
+ */
+export class UpdateReadmeRequest {
+    "path": string;
+    "sha": string;
+    "content": string;
+    "message": string;
+    "branch"?: string;
+
+    /** Creates a new UpdateReadmeRequest instance. */
+    constructor($$source: Partial<UpdateReadmeRequest> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("sha" in $$source)) {
+            this["sha"] = "";
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateReadmeRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateReadmeRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateReadmeRequest($$parsedSource as Partial<UpdateReadmeRequest>);
+    }
+}
+
+/**
+ * UpdateReleaseRequest edits an existing release's title, notes, tag, or prerelease state.
+ */
+export class UpdateReleaseRequest {
+    "tagName": string;
+    "name": string;
+    "body": string;
+    "prerelease": boolean;
+
+    /** Creates a new UpdateReleaseRequest instance. */
+    constructor($$source: Partial<UpdateReleaseRequest> = {}) {
+        if (!("tagName" in $$source)) {
+            this["tagName"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("prerelease" in $$source)) {
+            this["prerelease"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateReleaseRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateReleaseRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateReleaseRequest($$parsedSource as Partial<UpdateReleaseRequest>);
+    }
+}
+
+/**
+ * UpdateRepoInfoRequest updates a repository's name, path, About metadata, or visibility.
+ */
+export class UpdateRepoInfoRequest {
+    "name": string;
+    "path"?: string;
+    "description": string;
+    "homepage": string;
+    "private": boolean;
+
+    /** Creates a new UpdateRepoInfoRequest instance. */
+    constructor($$source: Partial<UpdateRepoInfoRequest> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("homepage" in $$source)) {
+            this["homepage"] = "";
+        }
+        if (!("private" in $$source)) {
+            this["private"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateRepoInfoRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateRepoInfoRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateRepoInfoRequest($$parsedSource as Partial<UpdateRepoInfoRequest>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = ProxyConfig.createFrom;
 const $$createType2 = RepoMapping.createFrom;
 const $$createType3 = $Create.Array($$createType2);
 const $$createType4 = ReleaseAsset.createFrom;
-const $$createType5 = OversizedBlob.createFrom;
+const $$createType5 = Release.createFrom;
 const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = $Create.Array($$createType4);
-const $$createType8 = ReleaseSyncItem.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = Release.createFrom;
-const $$createType11 = AssetDiffItem.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = Repo.createFrom;
-const $$createType14 = $Create.Nullable($$createType13);
-const $$createType15 = $Create.Nullable($$createType2);
-const $$createType16 = $Create.Array($Create.Any);
-const $$createType17 = ReleaseDiff.createFrom;
-const $$createType18 = $Create.Nullable($$createType17);
-const $$createType19 = PreflightReport.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = SyncOptions.createFrom;
-const $$createType22 = SyncTask.createFrom;
+const $$createType7 = OversizedBlob.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = $Create.Array($$createType4);
+const $$createType10 = ReleaseSyncItem.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = AssetDiffItem.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = Repo.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = $Create.Nullable($$createType2);
+const $$createType17 = $Create.Array($Create.Any);
+const $$createType18 = ReleaseDiff.createFrom;
+const $$createType19 = $Create.Nullable($$createType18);
+const $$createType20 = PreflightReport.createFrom;
+const $$createType21 = $Create.Nullable($$createType20);
+const $$createType22 = SyncOptions.createFrom;
+const $$createType23 = SyncTask.createFrom;

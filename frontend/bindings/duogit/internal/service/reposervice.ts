@@ -19,11 +19,45 @@ import * as domain$0 from "../domain/models.js";
 import * as $models from "./models.js";
 
 /**
+ * DeleteRemoteRepo permanently deletes a repository on "github" or "gitee" and refreshes the list.
+ */
+export function DeleteRemoteRepo(repoKey: string, platform: string): $CancellablePromise<$models.RepoListResultDTO> {
+    return $Call.ByID(293712761, repoKey, platform).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
  * DeleteRepoMapping removes a custom mapping override for the given GitHub repository.
  */
 export function DeleteRepoMapping(githubFullName: string): $CancellablePromise<$models.RepoListResultDTO> {
     return $Call.ByID(2323712263, githubFullName).then(($result: any) => {
         return $$createType0($result);
+    });
+}
+
+/**
+ * DeleteRepoRelease deletes a release on "github" or "gitee" and refreshes the repository diff.
+ */
+export function DeleteRepoRelease(repoKey: string, platform: string, releaseID: number): $CancellablePromise<void> {
+    return $Call.ByID(2661924592, repoKey, platform, releaseID);
+}
+
+/**
+ * GetRepoReadme fetches and decodes the repository README from "github" or "gitee".
+ */
+export function GetRepoReadme(repoKey: string, platform: string): $CancellablePromise<domain$0.RepoReadme> {
+    return $Call.ByID(3731244738, repoKey, platform).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
+ * ListRepoReleases returns full newest-first release lists from both GitHub and Gitee.
+ */
+export function ListRepoReleases(repoKey: string): $CancellablePromise<domain$0.BilateralReleases> {
+    return $Call.ByID(3053701598, repoKey).then(($result: any) => {
+        return $$createType2($result);
     });
 }
 
@@ -43,7 +77,7 @@ export function ListRepos(): $CancellablePromise<$models.RepoListResultDTO> {
  */
 export function RefreshRepoDetail(repoKey: string): $CancellablePromise<domain$0.RepoPair> {
     return $Call.ByID(1017361186, repoKey).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType3($result);
     });
 }
 
@@ -57,6 +91,47 @@ export function SaveRepoMapping(mapping: domain$0.RepoMapping): $CancellableProm
     });
 }
 
+/**
+ * SaveRepoReadme creates or updates the repository README on "github" or "gitee".
+ */
+export function SaveRepoReadme(repoKey: string, platform: string, req: domain$0.UpdateReadmeRequest): $CancellablePromise<domain$0.RepoReadme> {
+    return $Call.ByID(3921363351, repoKey, platform, req).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
+ * SetRepoExcluded toggles whether a repository is excluded from synchronization
+ * and immediately updates the cached pair without refetching remote APIs.
+ */
+export function SetRepoExcluded(repoKey: string, excluded: boolean): $CancellablePromise<domain$0.RepoPair> {
+    return $Call.ByID(595593366, repoKey, excluded).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
+ * UpdateRepoInfo updates repository name, About (description/homepage), and visibility
+ * on "github", "gitee", or "both", then refreshes the bilateral repository list.
+ */
+export function UpdateRepoInfo(repoKey: string, platform: string, req: domain$0.UpdateRepoInfoRequest): $CancellablePromise<$models.RepoListResultDTO> {
+    return $Call.ByID(1284934689, repoKey, platform, req).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
+ * UpdateRepoRelease edits a release's title, notes, tag, or prerelease flag on "github" or "gitee".
+ */
+export function UpdateRepoRelease(repoKey: string, platform: string, releaseID: number, req: domain$0.UpdateReleaseRequest): $CancellablePromise<domain$0.Release> {
+    return $Call.ByID(200997882, repoKey, platform, releaseID, req).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
 // Private type creation functions
 const $$createType0 = $models.RepoListResultDTO.createFrom;
-const $$createType1 = domain$0.RepoPair.createFrom;
+const $$createType1 = domain$0.RepoReadme.createFrom;
+const $$createType2 = domain$0.BilateralReleases.createFrom;
+const $$createType3 = domain$0.RepoPair.createFrom;
+const $$createType4 = domain$0.Release.createFrom;

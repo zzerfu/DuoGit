@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"fmt"
 	"sort"
 	"time"
 )
@@ -143,6 +144,11 @@ func ComputeReleaseDiff(ghReleases, giteeReleases []Release) *ReleaseDiff {
 		for _, ghAsset := range ghCopy.Assets {
 			gtAsset, ok := giteeAssets[ghAsset.Name]
 			if !ok {
+				// Treat an oversized asset as already synced if its compressed archive
+				// (.zip) or complete split volumes (.zip.001..N) already exist on Gitee.
+				if ghAsset.Oversized && hasCompleteSplitUpload(ghAsset, giteeAssets) {
+					continue
+				}
 				missing = append(missing, AssetDiffItem{
 					Asset:     ghAsset,
 					Reason:    "missing",
@@ -192,4 +198,38 @@ func releaseSortTime(r Release) time.Time {
 		return t
 	}
 	return parseRFC3339(r.CreatedAt)
+}
+
+// hasCompleteSplitUpload checks whether an oversized GitHub asset has already been
+// uploaded to Gitee either as a single compressed "<name>.zip" or as contiguous
+// split volumes "<name>.zip.001", "<name>.zip.002", ... with a non-truncated tail.
+func hasCompleteSplitUpload(ghAsset ReleaseAsset, giteeAssets map[string]ReleaseAsset) bool {
+	if single, ok := giteeAssets[ghAsset.Name+".zip"]; ok && (single.Size > 0 || single.ID > 0) {
+		return true
+	}
+
+	var count int
+	var sumBytes int64
+	var lastSize int64
+	for part := 1; part <= 999; part++ {
+		name := fmt.Sprintf("%s.zip.%03d", ghAsset.Name, part)
+		a, ok := giteeAssets[name]
+		if !ok {
+			break
+		}
+		count++
+		if a.Size > 0 {
+			sumBytes += a.Size
+			lastSize = a.Size
+		}
+	}
+	if count < 2 {
+		return false
+	}
+	// If Gitee reports attachment sizes, verify the final part looks like a tail volume
+	// (< DefaultSplitVolumeBytes) or cumulative volume size covers the source asset.
+	if sumBytes > 0 && lastSize >= DefaultSplitVolumeBytes && ghAsset.Size > 0 && sumBytes < ghAsset.Size {
+		return false
+	}
+	return true
 }

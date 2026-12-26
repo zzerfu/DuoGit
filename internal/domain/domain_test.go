@@ -259,3 +259,92 @@ func TestEvaluatePreflight_Boundaries(t *testing.T) {
 		t.Fatalf("expected 3 warnings, got %v", overReport.Warnings)
 	}
 }
+
+func TestExcludedRepos_NormalizeAndMatch(t *testing.T) {
+	norm := NormalizeExcludedRepos([]string{" zzerfu/Alpha ", "", "ZZERFU/alpha", "beta"})
+	if len(norm) != 2 || norm[0] != "zzerfu/Alpha" || norm[1] != "beta" {
+		t.Fatalf("unexpected normalized excluded repos: %v", norm)
+	}
+
+	if !IsRepoExcluded("zzerfu/alpha", norm) {
+		t.Fatalf("expected case-insensitive owner/repo match")
+	}
+	if !IsRepoExcluded("zzerfu/Beta", norm) {
+		t.Fatalf("expected bare repo name match")
+	}
+	if IsRepoExcluded("zzerfu/gamma", norm) {
+		t.Fatalf("unexpected match for non-excluded repo")
+	}
+}
+
+func TestComputeReleaseDiff_RecognizesCompleteSplitUpload(t *testing.T) {
+	gh := []Release{
+		{
+			ID:          1,
+			TagName:     "v1.0.0",
+			PublishedAt: "2026-12-01T00:00:00Z",
+			Assets: []ReleaseAsset{
+				{ID: 10, Name: "big.dmg", Size: 125 * 1000 * 1000}, // > 100MB
+				{ID: 11, Name: "huge.tar", Size: 250 * 1000 * 1000},
+				{ID: 12, Name: "compressible.tar", Size: 140 * 1000 * 1000},
+			},
+		},
+	}
+
+	// Case 1: big.dmg has complete 2-part split, compressible.tar has single .zip, huge.tar only has 1 partial part.
+	gtPartial := []Release{
+		{
+			ID:      200,
+			TagName: "v1.0.0",
+			Assets: []ReleaseAsset{
+				{ID: 1, Name: "big.dmg.zip.001", Size: DefaultSplitVolumeBytes},
+				{ID: 2, Name: "big.dmg.zip.002", Size: 30 * 1000 * 1000},
+				{ID: 3, Name: "compressible.tar.zip", Size: 42 * 1000 * 1000},
+				{ID: 4, Name: "huge.tar.zip.001", Size: DefaultSplitVolumeBytes},
+			},
+		},
+	}
+	diff1 := ComputeReleaseDiff(gh, gtPartial)
+	if diff1.MissingAssets != 1 || len(diff1.Items) != 1 || diff1.Items[0].MissingAssets[0].Asset.Name != "huge.tar" {
+		t.Fatalf("expected only incomplete huge.tar pending, got %+v", diff1)
+	}
+
+	// Case 2: huge.tar has 2 full 95MB volumes (sum 190MB < 250MB source) -> still incomplete!
+	gtTruncated := []Release{
+		{
+			ID:      200,
+			TagName: "v1.0.0",
+			Assets: []ReleaseAsset{
+				{ID: 1, Name: "big.dmg.zip.001", Size: DefaultSplitVolumeBytes},
+				{ID: 2, Name: "big.dmg.zip.002", Size: 30 * 1000 * 1000},
+				{ID: 3, Name: "compressible.tar.zip", Size: 42 * 1000 * 1000},
+				{ID: 4, Name: "huge.tar.zip.001", Size: DefaultSplitVolumeBytes},
+				{ID: 5, Name: "huge.tar.zip.002", Size: DefaultSplitVolumeBytes},
+			},
+		},
+	}
+	diff2 := ComputeReleaseDiff(gh, gtTruncated)
+	if diff2.MissingAssets != 1 || len(diff2.Items) != 1 || diff2.Items[0].MissingAssets[0].Asset.Name != "huge.tar" {
+		t.Fatalf("expected truncated 2-volume huge.tar still pending, got %+v", diff2)
+	}
+
+	// Case 3: huge.tar completes with 3rd tail volume -> everything synced!
+	gtComplete := []Release{
+		{
+			ID:      200,
+			TagName: "v1.0.0",
+			Assets: []ReleaseAsset{
+				{ID: 1, Name: "big.dmg.zip.001", Size: DefaultSplitVolumeBytes},
+				{ID: 2, Name: "big.dmg.zip.002", Size: 30 * 1000 * 1000},
+				{ID: 3, Name: "compressible.tar.zip", Size: 42 * 1000 * 1000},
+				{ID: 4, Name: "huge.tar.zip.001", Size: DefaultSplitVolumeBytes},
+				{ID: 5, Name: "huge.tar.zip.002", Size: DefaultSplitVolumeBytes},
+				{ID: 6, Name: "huge.tar.zip.003", Size: 60 * 1000 * 1000},
+			},
+		},
+	}
+	diff3 := ComputeReleaseDiff(gh, gtComplete)
+	if diff3.MissingAssets != 0 || len(diff3.Items) != 0 {
+		t.Fatalf("expected fully synced after 3rd volume uploaded, got %+v", diff3)
+	}
+}

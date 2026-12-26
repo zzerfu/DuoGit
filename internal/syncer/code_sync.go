@@ -39,6 +39,7 @@ type CodeSyncParams struct {
 	Options         domain.SyncOptions
 	Transport       domain.GitTransport
 	GitHubProxy     domain.ProxyConfig
+	GiteeProxy      domain.ProxyConfig
 	GitHubToken     string
 	GiteeUsername   string
 	GiteeToken      string
@@ -107,15 +108,20 @@ func (s *CodeSyncer) SyncRepoCode(ctx context.Context, p CodeSyncParams) (domain
 		if pair.Mapping != nil && strings.TrimSpace(pair.Mapping.GiteePath) != "" {
 			targetPath = strings.TrimSpace(pair.Mapping.GiteePath)
 		}
-		reportStage("create_repo", 10, fmt.Sprintf("正在 Gitee 自动建仓: %s", targetPath))
-		emitLog("info", "gitee", fmt.Sprintf("正在创建 Gitee 仓库 %s (private=%v)...", targetPath, p.Options.CreatePrivateRepo))
+		targetPrivate := resolveCreatePrivate(p.Options, gh.Private)
+		visLabel := "公开"
+		if targetPrivate {
+			visLabel = "私有"
+		}
+		reportStage("create_repo", 10, fmt.Sprintf("正在 Gitee 自动建仓: %s（%s）", targetPath, visLabel))
+		emitLog("info", "gitee", fmt.Sprintf("正在创建 Gitee 仓库 %s (visibility=%s, private=%v)...", targetPath, p.Options.NewRepoVisibility, targetPrivate))
 
 		created, err := s.giteeWriter.CreateRepo(ctx, gitee.CreateRepoRequest{
 			Name:        targetPath,
 			Path:        targetPath,
 			Description: gh.Description,
 			Homepage:    gh.Homepage,
-			Private:     p.Options.CreatePrivateRepo,
+			Private:     targetPrivate,
 			AutoInit:    false,
 		})
 		if err != nil {
@@ -242,11 +248,12 @@ func (s *CodeSyncer) SyncRepoCode(ctx context.Context, p CodeSyncParams) (domain
 		gtUser = gt.Owner
 	}
 
-	reportStage("git_push", 75, fmt.Sprintf("正在推送镜像至 Gitee（强制直连）: %s", gt.FullName))
-	emitLog("info", "git", fmt.Sprintf("推送 Bare 镜像到 Gitee（直连）: %s", gtURL))
+	reportStage("git_push", 75, fmt.Sprintf("正在推送镜像至 Gitee: %s", gt.FullName))
+	emitLog("info", "git", fmt.Sprintf("推送 Bare 镜像到 Gitee: %s", gtURL))
 
 	if err := s.gitEngine.PushMirror(ctx, bareDir, gitexec.PushOptions{
 		TargetURL: gtURL,
+		ProxyCfg:  p.GiteeProxy,
 		AuthHost:  "gitee.com",
 		Username:  gtUser,
 		Token:     gtToken,
@@ -275,6 +282,13 @@ func (s *CodeSyncer) SyncRepoCode(ctx context.Context, p CodeSyncParams) (domain
 	reportStage("done", 100, "代码与标签镜像同步完成")
 	emitLog("info", "syncer", fmt.Sprintf("仓库 %s 同步完成。", pair.Key))
 	return pair, nil
+}
+
+func resolveCreatePrivate(opts domain.SyncOptions, sourcePrivate bool) bool {
+	if opts.NewRepoVisibility != "" {
+		return domain.ResolveTargetPrivate(opts.NewRepoVisibility, sourcePrivate)
+	}
+	return opts.CreatePrivateRepo
 }
 
 func needsMetadataSync(gh, gt *domain.Repo) bool {

@@ -44,6 +44,7 @@ type ReleaseSyncParams struct {
 	DownloadThreads   int
 	MaxAssetBytes     int64
 	MaxRepoTotalBytes int64
+	SplitVolumeBytes  int64
 	WaitIfPaused      func(ctx context.Context) error
 	OnProgress        func(stage string, progress float64, speedBps int64, currentItem, message string)
 }
@@ -123,6 +124,18 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 	if maxTotal <= 0 {
 		maxTotal = domain.MaxRepoAssetsTotalBytes
 	}
+	splitVolBytes := p.SplitVolumeBytes
+	if splitVolBytes <= 0 {
+		splitVolBytes = domain.DefaultSplitVolumeBytes
+		if maxAsset > 0 && splitVolBytes >= maxAsset {
+			// When tests override MaxAssetBytes with small values, keep split volume < maxAsset.
+			splitVolBytes = maxAsset - maxAsset/10
+			if splitVolBytes <= 0 {
+				splitVolBytes = maxAsset
+			}
+		}
+	}
+	policy := resolveOversizedPolicy(p.Options)
 	downloadThreads := domain.NormalizeDownloadThreads(p.DownloadThreads)
 
 	emitLog := func(level, source, line string) {
@@ -156,12 +169,18 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 	if err != nil {
 		return result, normalizeCancel(ctx, err)
 	}
+	existingAttachSizes := make(map[int64]map[string]int64, len(gtReleases))
 	for i := range gtReleases {
 		assets, listErr := s.gt.ListAttachFiles(ctx, gt.Owner, gt.Path, gtReleases[i].ID)
 		if listErr != nil {
 			return result, normalizeCancel(ctx, listErr)
 		}
 		gtReleases[i].Assets = assets
+		byName := make(map[string]int64, len(assets))
+		for _, a := range assets {
+			byName[a.Name] = a.Size
+		}
+		existingAttachSizes[gtReleases[i].ID] = byName
 	}
 
 	diff := domain.ComputeReleaseDiff(ghReleases, gtReleases)
@@ -179,7 +198,7 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 	}
 
 	// Pre-flight guard before any write requests.
-	if (preflight.HasAssetSizeRisk || preflight.HasRepoTotalSizeRisk) && !p.Options.SkipOversizedAssets {
+	if policy == domain.OversizedPolicyBlock && (preflight.HasAssetSizeRisk || preflight.HasRepoTotalSizeRisk) {
 		for _, w := range preflight.Warnings {
 			emitLog("warn", "syncer", w)
 		}
@@ -187,16 +206,19 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 			return result, domain.NewAppError(
 				"asset_too_large",
 				fmt.Sprintf("预检发现 %d 个超过 100MB 的 Release 附件", len(preflight.OversizedAssets)),
-				"请在详情抽屉勾选「跳过超限附件，仅同步 Release Notes」后再执行同步。",
+				"请在设置中将超 100MB 附件策略设为「分卷压缩」或「跳过超限附件」后再执行同步。",
 				0, domain.ErrFileTooLarge,
 			)
 		}
 		return result, domain.NewAppError(
 			"repo_assets_limit_exceeded",
 			"预检发现同步后仓库 Release 附件总体积超过 1GB",
-			"请在详情抽屉勾选「跳过超限附件，仅同步 Release Notes」后再执行同步。",
+			"请在设置或详情抽屉调整超限附件处理策略后再执行同步。",
 			0, domain.ErrRepoLimitExceeded,
 		)
+	}
+	if policy == domain.OversizedPolicySplit && preflight.HasAssetSizeRisk {
+		emitLog("info", "syncer", fmt.Sprintf("检测到 %d 个超过单文件限制的附件，将自动执行分卷压缩后上传。", len(preflight.OversizedAssets)))
 	}
 
 	tmpDir := filepath.Join(s.cacheDir, "tmp-assets")
@@ -257,15 +279,23 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 			asset := ad.Asset
 			label := fmt.Sprintf("%s/%s", item.TagName, asset.Name)
 
-			if asset.Size > maxAsset {
+			if asset.Size > maxAsset && policy == domain.OversizedPolicySkip {
 				reason := fmt.Sprintf("%s (超过单文件限制)", label)
 				result.SkippedAssets = append(result.SkippedAssets, reason)
 				emitLog("warn", "syncer", fmt.Sprintf("跳过超限附件: %s", reason))
 				doneSteps++
 				continue
 			}
-			if accumulatedBytes+asset.Size > maxTotal {
+			// For non-split assets, check repo total limit upfront before downloading.
+			if asset.Size <= maxAsset && accumulatedBytes+asset.Size > maxTotal {
 				reason := fmt.Sprintf("%s (超出单仓总附件限制)", label)
+				result.SkippedAssets = append(result.SkippedAssets, reason)
+				emitLog("warn", "syncer", fmt.Sprintf("跳过超限附件: %s", reason))
+				doneSteps++
+				continue
+			}
+			if asset.Size > maxAsset && accumulatedBytes >= maxTotal {
+				reason := fmt.Sprintf("%s (单仓总附件已达上限)", label)
 				result.SkippedAssets = append(result.SkippedAssets, reason)
 				emitLog("warn", "syncer", fmt.Sprintf("跳过超限附件: %s", reason))
 				doneSteps++
@@ -285,7 +315,7 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 				if total > 0 {
 					frac = float64(transferred) / float64(total)
 				}
-				report("upload_asset", basePct+frac*slicePct*0.5, speed, asset.Name, dlMsg)
+				report("upload_asset", basePct+frac*slicePct*0.45, speed, asset.Name, dlMsg)
 			})
 			if err != nil {
 				return result, normalizeCancel(ctx, err)
@@ -296,19 +326,103 @@ func (s *ReleaseSyncer) SyncRepoReleases(ctx context.Context, p ReleaseSyncParam
 				emitLog("info", "github", fmt.Sprintf("附件下载完成: %s (单线程, %d bytes)", label, actualSize))
 			}
 
-			// Re-check actual bytes in case GitHub reported size 0.
+			// Phase 1.5: Split-volume ZIP compression when actualSize exceeds maxAsset and policy == split.
+			if actualSize > maxAsset && policy == domain.OversizedPolicySplit {
+				report("split_asset", basePct+slicePct*0.5, 0, asset.Name, fmt.Sprintf("正在分卷压缩超限附件 %s ...", label))
+				emitLog("info", "syncer", fmt.Sprintf("开始分卷压缩 %s (%d bytes, 单卷上限 %d bytes)...", label, actualSize, splitVolBytes))
+
+				volumes, cleanupSplit, splitErr := CreateSplitZipArchive(ctx, tmpPath, asset.Name, tmpDir, splitVolBytes)
+				_ = os.Remove(tmpPath)
+				if splitErr != nil {
+					return result, normalizeCancel(ctx, splitErr)
+				}
+
+				existingMap := existingAttachSizes[releaseID]
+				var pendingBytes int64
+				for _, vol := range volumes {
+					if existingMap != nil {
+						if prevSize, exists := existingMap[vol.Name]; exists && prevSize == vol.Size {
+							continue
+						}
+					}
+					pendingBytes += vol.Size
+				}
+
+				if accumulatedBytes+pendingBytes > maxTotal {
+					cleanupSplit()
+					reason := fmt.Sprintf("%s (分卷后超出单仓总附件限制)", label)
+					result.SkippedAssets = append(result.SkippedAssets, reason)
+					emitLog("warn", "syncer", fmt.Sprintf("跳过超限附件: %s", reason))
+					doneSteps++
+					continue
+				}
+
+				if len(volumes) == 1 {
+					emitLog("info", "syncer", fmt.Sprintf("附件压缩为单卷 ZIP: %s -> %s (%d bytes)", asset.Name, volumes[0].Name, volumes[0].Size))
+				} else {
+					emitLog("info", "syncer", fmt.Sprintf("分卷压缩完成: %s -> 共 %d 卷（合并解压: cat %s.zip.* > %s.zip && unzip %s.zip）",
+						asset.Name, len(volumes), asset.Name, asset.Name, asset.Name))
+				}
+
+				for vi, vol := range volumes {
+					if err := waitPaused(); err != nil {
+						cleanupSplit()
+						return result, domain.ErrCancelled
+					}
+					if existingMap != nil {
+						if prevSize, exists := existingMap[vol.Name]; exists && prevSize == vol.Size {
+							emitLog("info", "gitee", fmt.Sprintf("分卷已存在且大小一致，跳过重传: %s", vol.Name))
+							continue
+						}
+					}
+					if writesDone > 0 {
+						if err := s.throttle(ctx); err != nil {
+							cleanupSplit()
+							return result, domain.ErrCancelled
+						}
+					}
+					volTag := fmt.Sprintf("%d/%d", vi+1, len(volumes))
+					emitLog("info", "gitee", fmt.Sprintf("上传分卷 (%s) %s (%d bytes)...", volTag, vol.Name, vol.Size))
+					volBase := basePct + slicePct*0.5 + (float64(vi)/float64(len(volumes)))*slicePct*0.5
+					volSpan := (1.0 / float64(len(volumes))) * slicePct * 0.5
+					upErr := s.uploadAssetWithRetry(ctx, gt.Owner, gt.Path, releaseID, vol.Name, vol.Path, vol.Size, emitLog, func(transferred, total, speed int64) {
+						frac := 0.0
+						if total > 0 {
+							frac = float64(transferred) / float64(total)
+						}
+						report("upload_asset", volBase+frac*volSpan, speed, vol.Name, fmt.Sprintf("正在上传分卷 (%s) %s ...", volTag, vol.Name))
+					})
+					if upErr != nil {
+						cleanupSplit()
+						return result, normalizeCancel(ctx, upErr)
+					}
+					accumulatedBytes += vol.Size
+					writesDone++
+					result.UploadedAssets++
+					if existingAttachSizes[releaseID] == nil {
+						existingAttachSizes[releaseID] = make(map[string]int64)
+					}
+					existingAttachSizes[releaseID][vol.Name] = vol.Size
+					emitLog("info", "gitee", fmt.Sprintf("分卷上传成功 (%s): %s", volTag, vol.Name))
+				}
+				cleanupSplit()
+				doneSteps++
+				continue
+			}
+
+			// Re-check actual bytes in case GitHub reported size 0 or non-split oversized asset.
 			if actualSize > maxAsset || accumulatedBytes+actualSize > maxTotal {
 				_ = os.Remove(tmpPath)
-				if !p.Options.SkipOversizedAssets {
+				if policy == domain.OversizedPolicyBlock {
 					if actualSize > maxAsset {
 						return result, domain.NewAppError("asset_too_large",
 							fmt.Sprintf("附件 %s 实际体积超过 100MB 限制", label),
-							"请勾选「跳过超限附件，仅同步 Release Notes」后重试。",
+							"请在设置中将超 100MB 附件策略设为「分卷压缩」或「跳过超限附件」后重试。",
 							0, domain.ErrFileTooLarge)
 					}
 					return result, domain.NewAppError("repo_assets_limit_exceeded",
 						fmt.Sprintf("附件 %s 将导致仓库总附件超过 1GB 限制", label),
-						"请勾选「跳过超限附件，仅同步 Release Notes」后重试。",
+						"请在设置中调整超限附件处理策略后重试。",
 						0, domain.ErrRepoLimitExceeded)
 				}
 				reason := fmt.Sprintf("%s (实际体积超限)", label)
@@ -568,6 +682,16 @@ func evaluateWithLimits(diff *domain.ReleaseDiff, maxAsset, maxTotal int64) *dom
 		report.Warnings = append(report.Warnings, "同步后仓库 Release 附件总体积超过限制。")
 	}
 	return report
+}
+
+func resolveOversizedPolicy(opts domain.SyncOptions) domain.OversizedAssetPolicy {
+	if opts.OversizedPolicy != "" {
+		return domain.NormalizeOversizedAssetPolicy(opts.OversizedPolicy)
+	}
+	if opts.SkipOversizedAssets {
+		return domain.OversizedPolicySkip
+	}
+	return domain.OversizedPolicyBlock
 }
 
 func isRetryableError(err error) bool {

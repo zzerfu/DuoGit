@@ -79,8 +79,8 @@ export function RetryTask(taskID: string): $CancellablePromise<domain$0.SyncTask
 /**
  * SyncBatch enqueues sync tasks for multiple repositories.
  */
-export function SyncBatch(repoKeys: string[], taskType: string, skipOversizedAssets: boolean): $CancellablePromise<domain$0.SyncTask[]> {
-    return $Call.ByID(1485685780, repoKeys, taskType, skipOversizedAssets).then(($result: any) => {
+export function SyncBatch(repoKeys: string[], taskType: string, oversizedPolicy: string): $CancellablePromise<domain$0.SyncTask[]> {
+    return $Call.ByID(1485685780, repoKeys, taskType, oversizedPolicy).then(($result: any) => {
         return $$createType1($result);
     });
 }
@@ -106,9 +106,10 @@ export function SyncCodeRepo(repoKey: string): $CancellablePromise<domain$0.Sync
 /**
  * SyncRepo enqueues a sync task for a single repository.
  * taskType must be one of "full", "code", or "release".
+ * oversizedPolicy may be "split", "skip", "block", or "" (use configured default).
  */
-export function SyncRepo(repoKey: string, taskType: string, skipOversizedAssets: boolean): $CancellablePromise<domain$0.SyncTask> {
-    return $Call.ByID(3639487608, repoKey, taskType, skipOversizedAssets).then(($result: any) => {
+export function SyncRepo(repoKey: string, taskType: string, oversizedPolicy: string): $CancellablePromise<domain$0.SyncTask> {
+    return $Call.ByID(3639487608, repoKey, taskType, oversizedPolicy).then(($result: any) => {
         return $$createType0($result);
     });
 }
