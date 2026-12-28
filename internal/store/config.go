@@ -98,6 +98,7 @@ func (s *ConfigStore) Load() (domain.AppConfig, error) {
 	if cfg.GitTransport == "" {
 		cfg.GitTransport = domain.TransportHTTPS
 	}
+	cfg.ThemeMode = domain.NormalizeThemeMode(cfg.ThemeMode)
 	if cfg.NewRepoVisibility == "" {
 		if cfg.CreatePrivateRepo {
 			cfg.NewRepoVisibility = domain.RepoVisibilityPrivate
@@ -105,7 +106,8 @@ func (s *ConfigStore) Load() (domain.AppConfig, error) {
 			cfg.NewRepoVisibility = domain.RepoVisibilityPublic
 		}
 	} else {
-		cfg.NewRepoVisibility = domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
+		cfg.ThemeMode = domain.NormalizeThemeMode(cfg.ThemeMode)
+	cfg.NewRepoVisibility = domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
 	}
 	cfg.CreatePrivateRepo = cfg.NewRepoVisibility == domain.RepoVisibilityPrivate
 	if cfg.OversizedAssetPolicy == "" {
@@ -140,6 +142,7 @@ func (s *ConfigStore) Save(cfg domain.AppConfig) error {
 	if cfg.GiteeProxy.Mode == "" {
 		cfg.GiteeProxy.Mode = domain.ProxyNone
 	}
+	cfg.ThemeMode = domain.NormalizeThemeMode(cfg.ThemeMode)
 	cfg.NewRepoVisibility = domain.NormalizeRepoVisibility(cfg.NewRepoVisibility)
 	cfg.CreatePrivateRepo = cfg.NewRepoVisibility == domain.RepoVisibilityPrivate
 	cfg.OversizedAssetPolicy = domain.NormalizeOversizedAssetPolicy(cfg.OversizedAssetPolicy)

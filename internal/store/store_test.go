@@ -100,6 +100,32 @@ func TestConfigStore_RoundTripAndDefaults(t *testing.T) {
 	if migratedSplit.OversizedAssetPolicy != domain.OversizedPolicySplit || migratedSplit.SkipOversizedAssets {
 		t.Fatalf("expected legacy skipOversizedAssets=false -> split, got %+v", migratedSplit)
 	}
+	if migratedSplit.ThemeMode != domain.ThemeSystem {
+		t.Fatalf("expected default themeMode=system, got %q", migratedSplit.ThemeMode)
+	}
+
+	// Verify ThemeMode round-trips light & dark cleanly and invalid values normalize to system.
+	for _, tc := range []struct {
+		in   domain.ThemeMode
+		want domain.ThemeMode
+	}{
+		{domain.ThemeLight, domain.ThemeLight},
+		{domain.ThemeDark, domain.ThemeDark},
+		{domain.ThemeSystem, domain.ThemeSystem},
+		{domain.ThemeMode("unknown"), domain.ThemeSystem},
+	} {
+		migratedSplit.ThemeMode = tc.in
+		if err := cs.Save(migratedSplit); err != nil {
+			t.Fatalf("Save theme %q error: %v", tc.in, err)
+		}
+		got, err := cs.Load()
+		if err != nil {
+			t.Fatalf("Load theme %q error: %v", tc.in, err)
+		}
+		if got.ThemeMode != tc.want {
+			t.Fatalf("ThemeMode(%q) = %q, want %q", tc.in, got.ThemeMode, tc.want)
+		}
+	}
 }
 
 func TestStateStore_RecordAndLoad(t *testing.T) {

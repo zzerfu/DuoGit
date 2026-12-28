@@ -12,6 +12,7 @@ import {
   SyncTask,
   TaskProgressEvent,
   TaskState,
+  ThemeMode,
 } from "../bindings/duogit/internal/domain/models";
 import {
   GetAccountOverview,
@@ -56,6 +57,12 @@ import {
   extractErrorMessage,
   STATUS_META,
 } from "./utils/format";
+import {
+  applyThemeMode,
+  loadCachedThemeMode,
+  normalizeThemeMode,
+  subscribeSystemTheme,
+} from "./utils/theme";
 
 const MAX_LOG_LINES = 2000;
 
@@ -75,6 +82,14 @@ function App() {
     useState<OversizedAssetPolicy>(OversizedAssetPolicy.OversizedPolicySplit);
   const [newRepoVisibility, setNewRepoVisibility] =
     useState<RepoVisibilityMode>(RepoVisibilityMode.RepoVisibilityPrivate);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    loadCachedThemeMode(),
+  );
+
+  useEffect(() => {
+    applyThemeMode(themeMode);
+    return subscribeSystemTheme(themeMode);
+  }, [themeMode]);
 
   const [filter, setFilter] = useState<FilterValue>("all");
   const [search, setSearch] = useState("");
@@ -140,6 +155,7 @@ function App() {
       setNewRepoVisibility(
         cfg.newRepoVisibility || RepoVisibilityMode.RepoVisibilityPrivate,
       );
+      setThemeMode(normalizeThemeMode(cfg.themeMode));
       return ov;
     } catch (err) {
       setErrorMessage(extractErrorMessage(err));
@@ -595,6 +611,8 @@ function App() {
       <SettingsModal
         open={settingsOpen}
         availableRepos={pairs.map((p) => p.key)}
+        themeMode={themeMode}
+        onThemeModeChange={setThemeMode}
         onClose={() => setSettingsOpen(false)}
         onUpdated={handleSettingsUpdated}
       />

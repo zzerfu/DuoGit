@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from "react";
 import {
   Ban,
+  Check,
   CheckCircle2,
   Globe,
   KeyRound,
   Loader2,
+  Monitor,
+  Moon,
+  Palette,
   Plus,
   SlidersHorizontal,
+  Sun,
   X,
   XCircle,
 } from "lucide-react";
@@ -18,6 +23,7 @@ import {
   ProxyConfig,
   ProxyMode,
   RepoVisibilityMode,
+  ThemeMode,
 } from "../../bindings/duogit/internal/domain/models";
 import {
   ClearToken,
@@ -28,15 +34,22 @@ import {
   SaveGiteeToken,
   SaveGitHubToken,
   SaveProxyConfig,
+  SaveThemeMode,
   TestConnection,
 } from "../../bindings/duogit/internal/service/accountservice";
 import { extractErrorMessage } from "../utils/format";
+import {
+  normalizeThemeMode,
+  resolveEffectiveTheme,
+} from "../utils/theme";
 
-type SettingsTab = "accounts" | "network" | "sync";
+type SettingsTab = "accounts" | "network" | "sync" | "appearance";
 
 interface SettingsModalProps {
   open: boolean;
   availableRepos: string[];
+  themeMode: ThemeMode;
+  onThemeModeChange: (mode: ThemeMode) => void;
   onClose: () => void;
   onUpdated: () => void;
 }
@@ -48,6 +61,8 @@ const isMac =
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   availableRepos,
+  themeMode,
+  onThemeModeChange,
   onClose,
   onUpdated,
 }) => {
@@ -266,6 +281,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const handleSelectTheme = async (nextMode: ThemeMode) => {
+    const normalized = normalizeThemeMode(nextMode);
+    const prevMode = themeMode;
+    onThemeModeChange(normalized);
+    if (config) {
+      setConfig(new AppConfig({ ...config, themeMode: normalized }));
+    }
+    setFeedback(null);
+    try {
+      const saved = await SaveThemeMode(normalized);
+      const finalMode = normalizeThemeMode(saved);
+      onThemeModeChange(finalMode);
+      setConfig((prev) =>
+        prev ? new AppConfig({ ...prev, themeMode: finalMode }) : prev,
+      );
+      const label =
+        finalMode === ThemeMode.ThemeLight
+          ? "日间模式"
+          : finalMode === ThemeMode.ThemeDark
+            ? "夜间模式"
+            : "跟随系统";
+      setFeedback({ type: "ok", text: `已切换为${label}` });
+    } catch (err) {
+      onThemeModeChange(prevMode);
+      setConfig((prev) =>
+        prev ? new AppConfig({ ...prev, themeMode: prevMode }) : prev,
+      );
+      setFeedback({ type: "err", text: extractErrorMessage(err) });
+    }
+  };
+
+  const effectiveTheme = resolveEffectiveTheme(themeMode);
+
   const visibilityValue =
     config?.newRepoVisibility ||
     (config?.createPrivateRepo === false
@@ -298,13 +346,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           boxShadow: "var(--shadow-sheet)",
         }}
       >
-        {/* Top bar with symmetric equal-width 3-column segmented control */}
+        {/* Top bar with symmetric equal-width 4-column segmented control */}
         <div className="h-[56px] px-5 flex items-center justify-between gap-3 shrink-0">
-          <span className="text-[15px] font-bold tracking-[-0.02em] w-[88px] text-[var(--text-primary)]">
+          <span className="text-[15px] font-bold tracking-[-0.02em] w-[72px] text-[var(--text-primary)]">
             偏好设置
           </span>
 
-          <div className="dg-segment grid-cols-3 w-[264px]">
+          <div className="dg-segment grid-cols-4 w-[336px]">
             <TabButton
               active={tab === "accounts"}
               icon={<KeyRound className="w-3.5 h-3.5" />}
@@ -332,9 +380,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 setFeedback(null);
               }}
             />
+            <TabButton
+              active={tab === "appearance"}
+              icon={<Palette className="w-3.5 h-3.5" />}
+              label="外观"
+              onClick={() => {
+                setTab("appearance");
+                setFeedback(null);
+              }}
+            />
           </div>
 
-          <div className="w-[88px] flex justify-end">
+          <div className="w-[72px] flex justify-end">
             <button
               type="button"
               onClick={onClose}
@@ -793,9 +850,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </>
           )}
+
+          {tab === "appearance" && (
+            <div className="dg-card p-4 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                    外观模式
+                  </div>
+                  <div className="dg-label mt-0.5">
+                    选择界面配色方案，切换后立即生效
+                  </div>
+                </div>
+                <span className="dg-pill dg-pill-accent shrink-0">
+                  当前：{effectiveTheme === "dark" ? "夜间" : "日间"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <ThemeOptionCard
+                  active={themeMode === ThemeMode.ThemeSystem}
+                  variant="system"
+                  icon={<Monitor className="w-3.5 h-3.5" />}
+                  title="跟随系统"
+                  description="自动同步系统深浅色"
+                  onClick={() => void handleSelectTheme(ThemeMode.ThemeSystem)}
+                />
+                <ThemeOptionCard
+                  active={themeMode === ThemeMode.ThemeLight}
+                  variant="light"
+                  icon={<Sun className="w-3.5 h-3.5" />}
+                  title="日间模式"
+                  description="明亮清爽的浅色界面"
+                  onClick={() => void handleSelectTheme(ThemeMode.ThemeLight)}
+                />
+                <ThemeOptionCard
+                  active={themeMode === ThemeMode.ThemeDark}
+                  variant="dark"
+                  icon={<Moon className="w-3.5 h-3.5" />}
+                  title="夜间模式"
+                  description="柔和护眼的深色界面"
+                  onClick={() => void handleSelectTheme(ThemeMode.ThemeDark)}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Fixed bottom footer across all 3 tabs */}
+        {/* Fixed bottom footer across all tabs */}
         <div
           className="h-[56px] px-5 border-t flex items-center justify-between gap-3 shrink-0"
           style={{ borderColor: "var(--border-hairline)" }}
@@ -819,13 +921,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : "凭证仅存储于本机 Windows 凭据管理器"
                   : tab === "network"
                     ? "GitHub 与 Gitee 网络栈完全隔离"
-                    : "修改后点击右侧按钮保存生效"}
+                    : tab === "appearance"
+                      ? "外观模式实时生效并自动保存"
+                      : "修改后点击右侧按钮保存生效"}
               </span>
             )}
           </div>
 
           <div className="shrink-0">
-            {tab === "accounts" && (
+            {(tab === "accounts" || tab === "appearance") && (
               <button type="button" onClick={onClose} className="dg-btn">
                 完成
               </button>
@@ -851,6 +955,224 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             )}
           </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ThemeOptionCard: React.FC<{
+  active: boolean;
+  variant: "system" | "light" | "dark";
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  onClick: () => void;
+}> = ({ active, variant, icon, title, description, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={active}
+    className="group rounded-[14px] p-2.5 text-left transition-all cursor-pointer flex flex-col gap-2.5"
+    style={{
+      backgroundColor: active ? "var(--accent-soft)" : "var(--bg-subtle)",
+      border: active
+        ? "1.5px solid var(--accent)"
+        : "1.5px solid var(--border-hairline)",
+      boxShadow: active ? "0 0 0 3px var(--accent-ring)" : "none",
+    }}
+  >
+    {/* Mini DuoGit window thumbnail */}
+    <div
+      className="relative h-[78px] w-full rounded-[9px] overflow-hidden border"
+      style={{ borderColor: "var(--border-control)" }}
+    >
+      {variant === "system" ? (
+        <div className="grid grid-cols-2 w-full h-full">
+          <MiniThemeMock tone="light" half="left" />
+          <MiniThemeMock tone="dark" half="right" />
+        </div>
+      ) : (
+        <MiniThemeMock tone={variant} />
+      )}
+
+      {active && (
+        <span
+          className="absolute top-1.5 right-1.5 w-[18px] h-[18px] rounded-full flex items-center justify-center text-white shadow-sm"
+          style={{ backgroundColor: "var(--accent)" }}
+        >
+          <Check className="w-3 h-3 stroke-[2.5]" />
+        </span>
+      )}
+    </div>
+
+    <div className="px-0.5">
+      <div
+        className="flex items-center gap-1.5 text-[12.5px] font-semibold"
+        style={{
+          color: active ? "var(--accent)" : "var(--text-primary)",
+        }}
+      >
+        {icon}
+        <span>{title}</span>
+      </div>
+      <div className="text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-snug">
+        {description}
+      </div>
+    </div>
+  </button>
+);
+
+const MiniThemeMock: React.FC<{
+  tone: "light" | "dark";
+  half?: "left" | "right";
+}> = ({ tone, half }) => {
+  const isDark = tone === "dark";
+  const bg = isDark ? "#121316" : "#f3f4f6";
+  const card = isDark ? "#1b1c20" : "#ffffff";
+  const border = isDark ? "rgba(255,255,255,0.08)" : "rgba(17,24,39,0.08)";
+  const line = isDark ? "rgba(255,255,255,0.16)" : "rgba(17,24,39,0.14)";
+  const subtle = isDark ? "rgba(255,255,255,0.08)" : "rgba(17,24,39,0.07)";
+  const accent = isDark ? "#4c82ff" : "#2f6bff";
+
+  if (half === "left") {
+    return (
+      <div
+        className="h-full p-2 flex flex-col gap-1.5"
+        style={{ backgroundColor: bg }}
+      >
+        <div className="flex items-center gap-1">
+          <span
+            className="w-2.5 h-2.5 rounded-[3px]"
+            style={{ backgroundColor: accent }}
+          />
+          <span
+            className="h-1.5 w-7 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+        </div>
+        <div
+          className="h-2.5 w-full rounded-[4px]"
+          style={{ backgroundColor: "rgba(47,107,255,0.16)" }}
+        />
+        <div
+          className="h-1.5 w-9 rounded-full"
+          style={{ backgroundColor: subtle }}
+        />
+        <div
+          className="h-1.5 w-7 rounded-full"
+          style={{ backgroundColor: subtle }}
+        />
+      </div>
+    );
+  }
+
+  if (half === "right") {
+    return (
+      <div
+        className="h-full p-2 flex flex-col gap-1.5 border-l"
+        style={{ backgroundColor: bg, borderColor: border }}
+      >
+        <div className="flex items-center justify-end gap-1">
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+        </div>
+        <div
+          className="flex-1 rounded-[5px] border p-1.5 flex flex-col gap-1"
+          style={{ backgroundColor: card, borderColor: border }}
+        >
+          <span
+            className="h-1.5 w-8 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+          <span
+            className="h-1.5 w-full rounded-full"
+            style={{ backgroundColor: subtle }}
+          />
+          <span
+            className="mt-auto h-2.5 w-7 rounded-[3px]"
+            style={{ backgroundColor: accent }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="h-full w-full p-2 flex gap-1.5"
+      style={{ backgroundColor: bg }}
+    >
+      {/* Mini sidebar */}
+      <div className="w-[34%] flex flex-col gap-1.5 pt-0.5">
+        <div className="flex items-center gap-1">
+          <span
+            className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+            style={{ backgroundColor: accent }}
+          />
+          <span
+            className="h-1.5 flex-1 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+        </div>
+        <span
+          className="h-2.5 w-full rounded-[4px]"
+          style={{
+            backgroundColor: isDark
+              ? "rgba(76,130,255,0.22)"
+              : "rgba(47,107,255,0.14)",
+          }}
+        />
+        <span
+          className="h-1.5 w-[78%] rounded-full"
+          style={{ backgroundColor: subtle }}
+        />
+        <span
+          className="h-1.5 w-[64%] rounded-full"
+          style={{ backgroundColor: subtle }}
+        />
+      </div>
+
+      {/* Mini content card */}
+      <div className="flex-1 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <span
+            className="h-1.5 w-8 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+          <div className="flex items-center gap-0.5">
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: subtle }}
+            />
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: subtle }}
+            />
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: subtle }}
+            />
+          </div>
+        </div>
+        <div
+          className="flex-1 rounded-[5px] border p-1.5 flex flex-col justify-center items-center gap-1.5"
+          style={{ backgroundColor: card, borderColor: border }}
+        >
+          <span
+            className="h-1.5 w-11 rounded-full"
+            style={{ backgroundColor: line }}
+          />
+          <span
+            className="h-2.5 w-9 rounded-[4px]"
+            style={{ backgroundColor: accent }}
+          />
         </div>
       </div>
     </div>

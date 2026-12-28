@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  color-scheme: light dark;
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
   --bg-app: #f3f4f6;
   --bg-card: #ffffff;
   --bg-subtle: #f7f8fa;
@@ -35,8 +37,38 @@
   --bg-sidebar: var(--bg-app);
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #121316;
+  --bg-card: #1b1c20;
+  --bg-subtle: #202126;
+  --bg-track: #26282d;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(76, 130, 255, 0.16);
+  --bg-selected: rgba(76, 130, 255, 0.09);
+  --border-card: rgba(255, 255, 255, 0.06);
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-control: rgba(255, 255, 255, 0.12);
+  --text-primary: #f2f3f5;
+  --text-secondary: #a3a8b0;
+  --text-tertiary: #6d727a;
+  --accent: #4c82ff;
+  --accent-hover: #6a97ff;
+  --accent-soft: rgba(76, 130, 255, 0.16);
+  --accent-ring: rgba(76, 130, 255, 0.3);
+  --ok: #3ccf8e;
+  --ok-soft: rgba(60, 207, 142, 0.14);
+  --idle: #5b6068;
+  --idle-soft: rgba(255, 255, 255, 0.07);
+  --danger: #ff6369;
+  --danger-soft: rgba(255, 99, 105, 0.14);
+  --shadow-card: none;
+  --shadow-sheet: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg-app: #121316;
     --bg-card: #1b1c20;
     --bg-subtle: #202126;

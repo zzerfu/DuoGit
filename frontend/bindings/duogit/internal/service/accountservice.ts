@@ -65,6 +65,10 @@ export function SaveProxyConfig(proxyCfg: domain$0.ProxyConfig): $CancellablePro
     });
 }
 
+export function SaveThemeMode(mode: domain$0.ThemeMode): $CancellablePromise<domain$0.ThemeMode> {
+    return $Call.ByID(1552890758, mode);
+}
+
 export function TestConnection(platform: string): $CancellablePromise<domain$0.AccountStatus> {
     return $Call.ByID(3684650829, platform).then(($result: any) => {
         return $$createType2($result);

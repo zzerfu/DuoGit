@@ -57,7 +57,7 @@ func main() {
 	app.Menu.Set(buildApplicationMenu())
 	rt.SetEventSink(service.NewWailsEventSink(app))
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	winOpts := application.WebviewWindowOptions{
 		Title:     "DuoGit",
 		Width:     1240,
 		Height:    800,
@@ -69,7 +69,10 @@ func main() {
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
 		URL: "/",
-	})
+	}
+	initialCfg, _ := cfgStore.Load()
+	configurePlatformWindow(&winOpts, initialCfg.ThemeMode)
+	app.Window.NewWithOptions(winOpts)
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

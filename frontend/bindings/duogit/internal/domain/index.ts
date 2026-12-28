@@ -30,6 +30,7 @@ export {
     TaskProgressEvent,
     TaskState,
     TaskType,
+    ThemeMode,
     UpdateReadmeRequest,
     UpdateReleaseRequest,
     UpdateRepoInfoRequest

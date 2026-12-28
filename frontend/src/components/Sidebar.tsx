@@ -19,6 +19,7 @@ import {
   STATUS_FILTER_ORDER,
   STATUS_META,
 } from "../utils/format";
+import { handleWindowsTitlebarDoubleClick, isMacOS } from "../utils/platform";
 
 export type FilterValue = "all" | "excluded" | SyncStatus;
 
@@ -51,9 +52,7 @@ const FILTER_ICONS: Record<string, React.ReactNode> = {
   [SyncStatus.StatusSynced]: <CheckCircle2 className="w-[15px] h-[15px]" />,
 };
 
-const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac/i.test(navigator.platform || navigator.userAgent);
+const isMac = isMacOS();
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeFilter,
@@ -74,10 +73,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Safe-area drag region for macOS traffic lights (compact on Windows) */}
       <div
         className={`${isMac ? "h-[52px]" : "h-[16px]"} w-full wails-drag shrink-0`}
+        onDoubleClick={handleWindowsTitlebarDoubleClick}
       />
 
       {/* Brand header */}
-      <div className="px-5 pb-4 flex items-center gap-2.5 wails-drag shrink-0">
+      <div
+        className="px-5 pb-4 flex items-center gap-2.5 wails-drag shrink-0"
+        onDoubleClick={handleWindowsTitlebarDoubleClick}
+      >
         <img
           src="/icon.png"
           alt="DuoGit"

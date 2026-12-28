@@ -235,6 +235,10 @@ func (s *AccountService) SaveAppConfig(next domain.AppConfig) (domain.AppConfig,
 	if next.GitTransport == "" {
 		next.GitTransport = domain.TransportHTTPS
 	}
+	if next.ThemeMode == "" {
+		next.ThemeMode = current.ThemeMode
+	}
+	next.ThemeMode = domain.NormalizeThemeMode(next.ThemeMode)
 	next.NewRepoVisibility = domain.NormalizeRepoVisibility(next.NewRepoVisibility)
 	next.CreatePrivateRepo = next.NewRepoVisibility == domain.RepoVisibilityPrivate
 	next.OversizedAssetPolicy = domain.NormalizeOversizedAssetPolicy(next.OversizedAssetPolicy)
@@ -244,4 +248,17 @@ func (s *AccountService) SaveAppConfig(next domain.AppConfig) (domain.AppConfig,
 		return domain.AppConfig{}, err
 	}
 	return s.rt.loadConfig()
+}
+
+func (s *AccountService) SaveThemeMode(mode domain.ThemeMode) (domain.ThemeMode, error) {
+	normalized := domain.NormalizeThemeMode(mode)
+	cfg, err := s.rt.loadConfig()
+	if err != nil {
+		return "", err
+	}
+	cfg.ThemeMode = normalized
+	if err := s.rt.saveConfig(cfg); err != nil {
+		return "", err
+	}
+	return normalized, nil
 }

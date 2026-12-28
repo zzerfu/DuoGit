@@ -19,6 +19,11 @@ import {
   STATUS_META,
 } from "../utils/format";
 import { StatsOverview } from "./StatsOverview";
+import { WindowControls } from "./WindowControls";
+import {
+  handleWindowsTitlebarDoubleClick,
+  isWindowsOS,
+} from "../utils/platform";
 
 interface RepoTableProps {
   viewTitle: string;
@@ -76,11 +81,15 @@ export const RepoTable: React.FC<RepoTableProps> = ({
     selectablePairs.length > 0 &&
     selectablePairs.every((p) => selectedKeys.has(p.key));
   const selectedCount = selectedKeys.size;
+  const isWin = isWindowsOS();
 
   return (
     <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--bg-app)]">
       {/* Lightweight borderless header */}
-      <header className="h-[60px] px-6 flex items-center justify-between gap-3 shrink-0 wails-drag">
+      <header
+        className={`h-[60px] ${isWin ? "pl-6 pr-4" : "px-6"} flex items-center justify-between gap-3 shrink-0 wails-drag`}
+        onDoubleClick={handleWindowsTitlebarDoubleClick}
+      >
         {/* Left: View title or contextual selection controls */}
         <div className="flex items-center gap-3 min-w-0">
           {selectedCount > 0 ? (
@@ -121,9 +130,11 @@ export const RepoTable: React.FC<RepoTableProps> = ({
           )}
         </div>
 
-        {/* Right: Search field + refresh */}
+        {/* Right: Search field + refresh (+ embedded Windows caption controls) */}
         <div className="flex items-center gap-2 shrink-0 wails-nodrag">
-          <div className="relative w-[240px]">
+          <div
+            className={`relative ${isWin ? "w-[200px] min-[1100px]:w-[240px]" : "w-[240px]"}`}
+          >
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none" />
             <input
               type="text"
@@ -154,6 +165,8 @@ export const RepoTable: React.FC<RepoTableProps> = ({
             />
             刷新
           </button>
+
+          <WindowControls />
         </div>
       </header>
 

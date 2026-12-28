@@ -53,6 +53,25 @@ const (
 	OversizedPolicyBlock OversizedAssetPolicy = "block"
 )
 
+// ThemeMode controls the application's light/dark appearance.
+type ThemeMode string
+
+const (
+	ThemeSystem ThemeMode = "system"
+	ThemeLight  ThemeMode = "light"
+	ThemeDark   ThemeMode = "dark"
+)
+
+// NormalizeThemeMode returns a valid ThemeMode, defaulting to system.
+func NormalizeThemeMode(mode ThemeMode) ThemeMode {
+	switch mode {
+	case ThemeSystem, ThemeLight, ThemeDark:
+		return mode
+	default:
+		return ThemeSystem
+	}
+}
+
 // NormalizeOversizedAssetPolicy returns a valid OversizedAssetPolicy, defaulting to split.
 func NormalizeOversizedAssetPolicy(policy OversizedAssetPolicy) OversizedAssetPolicy {
 	switch policy {
@@ -176,6 +195,7 @@ type AppConfig struct {
 	GiteeProxy           ProxyConfig          `json:"giteeProxy"`
 	GitTransport         GitTransport         `json:"gitTransport"`
 	CacheDir             string               `json:"cacheDir"`
+	ThemeMode            ThemeMode            `json:"themeMode"`
 	NewRepoVisibility    RepoVisibilityMode   `json:"newRepoVisibility"`
 	CreatePrivateRepo    bool                 `json:"createPrivateRepo"`
 	OversizedAssetPolicy OversizedAssetPolicy `json:"oversizedAssetPolicy"`
@@ -196,6 +216,7 @@ func DefaultAppConfig(defaultCacheDir string) AppConfig {
 		},
 		GitTransport:         TransportHTTPS,
 		CacheDir:             defaultCacheDir,
+		ThemeMode:            ThemeSystem,
 		NewRepoVisibility:    RepoVisibilityPrivate,
 		CreatePrivateRepo:    true,
 		OversizedAssetPolicy: OversizedPolicySplit,

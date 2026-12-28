@@ -58,6 +58,7 @@ export class AppConfig {
     "giteeProxy": ProxyConfig;
     "gitTransport": GitTransport;
     "cacheDir": string;
+    "themeMode": ThemeMode;
     "newRepoVisibility": RepoVisibilityMode;
     "createPrivateRepo": boolean;
     "oversizedAssetPolicy": OversizedAssetPolicy;
@@ -79,6 +80,9 @@ export class AppConfig {
         }
         if (!("cacheDir" in $$source)) {
             this["cacheDir"] = "";
+        }
+        if (!("themeMode" in $$source)) {
+            this["themeMode"] = ThemeMode.$zero;
         }
         if (!("newRepoVisibility" in $$source)) {
             this["newRepoVisibility"] = RepoVisibilityMode.$zero;
@@ -111,8 +115,8 @@ export class AppConfig {
     static createFrom($$source: any = {}): AppConfig {
         const $$createField0_0 = $$createType1;
         const $$createField1_0 = $$createType1;
-        const $$createField9_0 = $$createType3;
-        const $$createField10_0 = $$createType0;
+        const $$createField10_0 = $$createType3;
+        const $$createField11_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("githubProxy" in $$parsedSource) {
             $$parsedSource["githubProxy"] = $$createField0_0($$parsedSource["githubProxy"]);
@@ -121,10 +125,10 @@ export class AppConfig {
             $$parsedSource["giteeProxy"] = $$createField1_0($$parsedSource["giteeProxy"]);
         }
         if ("repoMappings" in $$parsedSource) {
-            $$parsedSource["repoMappings"] = $$createField9_0($$parsedSource["repoMappings"]);
+            $$parsedSource["repoMappings"] = $$createField10_0($$parsedSource["repoMappings"]);
         }
         if ("excludedRepos" in $$parsedSource) {
-            $$parsedSource["excludedRepos"] = $$createField10_0($$parsedSource["excludedRepos"]);
+            $$parsedSource["excludedRepos"] = $$createField11_0($$parsedSource["excludedRepos"]);
         }
         return new AppConfig($$parsedSource as Partial<AppConfig>);
     }
@@ -1134,6 +1138,20 @@ export enum TaskType {
     TaskTypeCode = "code",
     TaskTypeRelease = "release",
     TaskTypeFull = "full",
+};
+
+/**
+ * ThemeMode controls the application's light/dark appearance.
+ */
+export enum ThemeMode {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    ThemeSystem = "system",
+    ThemeLight = "light",
+    ThemeDark = "dark",
 };
 
 /**
